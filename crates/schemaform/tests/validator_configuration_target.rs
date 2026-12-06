@@ -105,14 +105,14 @@ fn dependency_and_validator_configuration_match_the_qualified_release() {
     // still names the qualified release as its minimum.
     assert!(
         WORKSPACE_MANIFEST.contains(
-            "serde_json = { version = \"1.0.151\", features = [\"arbitrary_precision\"] }"
+            "serde_json = { version = \"1.0.154\", features = [\"arbitrary_precision\"] }"
         )
     );
     for (package, version) in [
         ("jsonschema", "0.58.6"),
         ("jsonschema-regex", "0.58.6"),
         ("referencing", "0.58.6"),
-        ("serde_json", "1.0.151"),
+        ("serde_json", "1.0.154"),
         ("fancy-regex", "0.19.0"),
         ("regex", "1.13.1"),
     ] {
