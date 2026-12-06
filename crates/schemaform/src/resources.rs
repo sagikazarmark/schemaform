@@ -296,11 +296,17 @@ impl ResourceGraph {
                 .map_err(|_| PrepareError::InvalidGraph)?;
         }
         for root in undiscovered_resources {
+            // The registry resolves a resource's own `$id` against the URI it is registered
+            // under, so a relative `$id` left in place would be applied a second time
+            // (`nested/` under `.../nested/` becomes `.../nested/nested/`). The resource URI is
+            // already that `$id` resolved against its enclosing base: write it back absolute.
+            let mut document =
+                graph.validator_document(root.document_index, &root.document_pointer);
+            if let Some(object) = document.as_object_mut() {
+                object.insert("$id".to_owned(), Value::String(root.resource.clone()));
+            }
             registry = registry
-                .add(
-                    root.resource,
-                    graph.validator_document(root.document_index, &root.document_pointer),
-                )
+                .add(root.resource, document)
                 .map_err(|_| PrepareError::InvalidGraph)?;
         }
         graph.registry = Some(registry.prepare().map_err(|_| PrepareError::InvalidGraph)?);
