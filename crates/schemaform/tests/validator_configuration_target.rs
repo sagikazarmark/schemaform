@@ -95,9 +95,9 @@ fn locked_version(package: &str) -> Option<&str> {
 #[test]
 fn dependency_and_validator_configuration_match_the_qualified_release() {
     assert!(WORKSPACE_MANIFEST.contains(
-        "jsonschema = { version = \"=0.58.6\", default-features = false, features = [\"arbitrary-precision\"] }"
+        "jsonschema = { version = \"=0.61.2\", default-features = false, features = [\"arbitrary-precision\"] }"
     ));
-    assert!(WORKSPACE_MANIFEST.contains("referencing = \"=0.58.6\""));
+    assert!(WORKSPACE_MANIFEST.contains("referencing = \"=0.61.2\""));
     // `serde_json` is qualified through the lockfile below rather than an exact manifest
     // requirement: an exact requirement in the published crates would refuse to resolve in any
     // consumer whose lockfile already holds a newer patch release, while the lockfile, held by
@@ -105,15 +105,15 @@ fn dependency_and_validator_configuration_match_the_qualified_release() {
     // still names the qualified release as its minimum.
     assert!(
         WORKSPACE_MANIFEST.contains(
-            "serde_json = { version = \"1.0.151\", features = [\"arbitrary_precision\"] }"
+            "serde_json = { version = \"1.0.154\", features = [\"arbitrary_precision\"] }"
         )
     );
     for (package, version) in [
-        ("jsonschema", "0.58.6"),
-        ("jsonschema-regex", "0.58.6"),
-        ("referencing", "0.58.6"),
-        ("serde_json", "1.0.151"),
-        ("fancy-regex", "0.19.0"),
+        ("jsonschema", "0.61.2"),
+        ("jsonschema-regex", "0.61.2"),
+        ("referencing", "0.61.2"),
+        ("serde_json", "1.0.154"),
+        ("fancy-regex", "0.20.2"),
         ("regex", "1.13.1"),
     ] {
         assert_eq!(
@@ -519,7 +519,7 @@ fn resolved_validator_features_disable_defaults_and_enable_arbitrary_precision()
             "-e",
             "features",
             "-i",
-            "jsonschema@0.58.6",
+            "jsonschema@0.61.2",
         ])
         .output()
         .expect("cargo tree should inspect the resolved validator feature graph");
