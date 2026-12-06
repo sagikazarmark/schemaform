@@ -807,16 +807,14 @@ fn validation_only_applicators_keep_an_independently_known_projection() {
     let form = definition
         .create_form(json!({ "profile": { "kind": "personal" } }))
         .expect("a dependent-required violation should remain constructible");
+    // `jsonschema` before 0.62.0 located this at `/dependentRequired/0`, which does not exist in
+    // the schema. The qualified release locates it at the `dependentRequired` keyword itself.
     assert!(matches!(
         form.view().validation_outcome(),
         ValidationOutcomeView::Invalid { findings, .. }
             if findings.iter().any(|finding| {
                 finding.code() == "required"
-                    && finding
-                        .keyword_location()
-                        .pointer()
-                        .as_str()
-                        .contains("/dependentRequired/")
+                    && finding.keyword_location().pointer().as_str() == "/dependentRequired"
             })
     ));
 

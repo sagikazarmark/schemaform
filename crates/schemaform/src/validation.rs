@@ -374,8 +374,8 @@ impl Validator {
         max_parameter_value_bytes: usize,
     ) -> ValidationFinding {
         let keyword_location = self.schema_location(&error);
-        let mut code = finding_code(error.kind());
-        let mut parameters = match error.kind() {
+        let code = finding_code(error.kind());
+        let parameters = match error.kind() {
             ValidationErrorKind::AdditionalItems { limit } => json!({ "limit": limit }),
             ValidationErrorKind::AdditionalProperties { unexpected }
             | ValidationErrorKind::UnevaluatedItems { unexpected }
@@ -415,6 +415,14 @@ impl Validator {
                         |limit| value_parameter("limit", limit, max_parameter_value_bytes),
                     )
             }
+            ValidationErrorKind::MaxContains { limit }
+            | ValidationErrorKind::MinContains { limit } => self
+                .cardinality_bound_limits
+                .get(&keyword_location)
+                .map_or_else(
+                    || json!({ "limit": limit }),
+                    |limit| value_parameter("limit", limit, max_parameter_value_bytes),
+                ),
             kind @ ValidationErrorKind::Custom { .. }
                 if custom_cardinality_keyword(kind).is_some() =>
             {
@@ -450,22 +458,8 @@ impl Validator {
             | ValidationErrorKind::Type { .. }
             | ValidationErrorKind::UniqueItems
             | ValidationErrorKind::Referencing(_)
-            | ValidationErrorKind::BacktrackLimitExceeded { .. }
-            | ValidationErrorKind::RegexEngineFailure { .. } => json!({}),
+            | ValidationErrorKind::BacktrackLimitExceeded { .. } => json!({}),
         };
-        if matches!(error.kind(), ValidationErrorKind::Contains) {
-            let bound = match error.schema_path().as_str() {
-                pointer if pointer.ends_with("/minContains") => Some("minContains"),
-                pointer if pointer.ends_with("/maxContains") => Some("maxContains"),
-                _ => None,
-            };
-            if let Some(bound) = bound {
-                code = bound;
-                if let Some(limit) = self.cardinality_bound_limits.get(&keyword_location) {
-                    parameters = value_parameter("limit", limit, max_parameter_value_bytes);
-                }
-            }
-        }
         ValidationFinding::new(
             code,
             JsonPointer::parse(error.instance_path().to_string())
@@ -535,7 +529,6 @@ impl Validator {
 fn evaluator_failed(kind: &ValidationErrorKind) -> bool {
     match kind {
         ValidationErrorKind::BacktrackLimitExceeded { .. }
-        | ValidationErrorKind::RegexEngineFailure { .. }
         | ValidationErrorKind::FromUtf8 { .. }
         | ValidationErrorKind::Referencing(_) => true,
         ValidationErrorKind::Custom { .. } => custom_cardinality_keyword(kind).is_none(),
@@ -564,10 +557,12 @@ fn finding_code(kind: &ValidationErrorKind) -> &'static str {
         ValidationErrorKind::ExclusiveMinimum { .. } => "exclusiveMinimum",
         ValidationErrorKind::FalseSchema => "falseSchema",
         ValidationErrorKind::Format { .. } => "format",
+        ValidationErrorKind::MaxContains { .. } => "maxContains",
         ValidationErrorKind::MaxItems { .. } => "maxItems",
         ValidationErrorKind::Maximum { .. } => "maximum",
         ValidationErrorKind::MaxLength { .. } => "maxLength",
         ValidationErrorKind::MaxProperties { .. } => "maxProperties",
+        ValidationErrorKind::MinContains { .. } => "minContains",
         ValidationErrorKind::MinItems { .. } => "minItems",
         ValidationErrorKind::Minimum { .. } => "minimum",
         ValidationErrorKind::MinLength { .. } => "minLength",
@@ -586,7 +581,6 @@ fn finding_code(kind: &ValidationErrorKind) -> &'static str {
         kind @ ValidationErrorKind::Custom { .. } => custom_cardinality_keyword(kind)
             .expect("unrelated custom failures are handled before finding translation"),
         ValidationErrorKind::BacktrackLimitExceeded { .. }
-        | ValidationErrorKind::RegexEngineFailure { .. }
         | ValidationErrorKind::FromUtf8 { .. }
         | ValidationErrorKind::Referencing(_) => {
             unreachable!("evaluator failures are handled before finding translation")
@@ -984,9 +978,6 @@ mod tests {
         let from_utf8 = String::from_utf8(vec![0xff]).expect_err("the fixture should be invalid");
         for kind in [
             ValidationErrorKind::FromUtf8 { error: from_utf8 },
-            ValidationErrorKind::RegexEngineFailure {
-                message: "dependency-message-sentinel".to_owned(),
-            },
             ValidationErrorKind::Custom {
                 keyword: "dependency-keyword-sentinel".to_owned(),
                 message: "dependency-message-sentinel".to_owned(),
