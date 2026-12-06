@@ -1620,7 +1620,7 @@ dependencies = [
 
 [[package]]
 name = "schemaform"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "jsonptr",
  "jsonschema",
@@ -1636,7 +1636,7 @@ dependencies = [
 
 [[package]]
 name = "schemaform-dioxus"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "browser-workload-pack",
  "dioxus",
