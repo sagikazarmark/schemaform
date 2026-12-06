@@ -32,7 +32,7 @@ dx serve --platform desktop
 
 `dx build --platform desktop` produces the executable under
 `target/dx/demo/debug/<os>/app/`. Both select the demo's `desktop` Cargo
-feature; `dx serve` without a platform, `cargo test`, and the Dagger checks stay
+feature; `dx serve` without a platform, `cargo test`, and the CI checks stay
 web builds through the `default` feature.
 
 The WebView is whatever the platform ships: **WebKitGTK** on Linux,

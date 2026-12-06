@@ -208,7 +208,7 @@ fn dioxus_crates_share_one_requirement_and_one_locked_release_across_both_worksp
         );
     }
 
-    // The demo's Dagger pipeline installs the `dx` CLI matching the locked
+    // The devenv shell installs the `dx` CLI matching the locked
     // `dioxus` version; the README must tell contributors to do the same.
     assert!(
         DEMO_README.contains(&format!(

@@ -17,6 +17,11 @@ dx serve
 Open the URL printed by `dx`. For live CSS rebuilding, run `npm run watch`
 alongside `dx serve`.
 
+The repository's `devenv` shell provides `dx` (with `wasm-bindgen` and
+`wasm-opt`) at the version `Cargo.lock` pins, and `devenv up` from the
+repository root runs both: `dx serve` here (process `dioxus`) and the CSS
+watcher (process `demo-css`).
+
 ### Desktop
 
 The same pages open in the platform's WebView with:
@@ -27,7 +32,7 @@ dx serve --platform desktop
 
 `dx build --platform desktop` writes the executable under
 `target/dx/demo/debug/<os>/app/`. The platform is a Cargo feature: `default`
-selects `web`, so `dx serve`, `cargo test`, and the Dagger checks are web
+selects `web`, so `dx serve`, `cargo test`, and the CI checks are web
 builds, and `--platform desktop` swaps in `desktop`. On Linux the WebView is
 WebKitGTK and `wry` links GTK 3, WebKitGTK 4.1, libsoup 3, OpenSSL, and libxdo;
 the repository's `devenv` shell provides them. macOS (WKWebView) and Windows
@@ -39,8 +44,9 @@ Desktop is not covered by any automated check. What a person verifies there,
 and when, is the repository's
 [desktop smoke checklist](../testing/desktop-smoke.md).
 
-The native tests run with `cargo test` from this directory; the Dagger pipeline
-runs them as the `test` check next to the wasm bundle. The examples' tests sit
+The native tests run with `cargo test` from this directory (`just demo-test`
+from the repository root, which builds the CSS first); the `Demo` workflow
+runs them next to the wasm bundle. The examples' tests sit
 beside the examples; the `schemaform_daisyui` component's tests live in
 `tests/schemaform_daisyui/` rather than in the component directory, so what a
 `dx components add` install would copy ships no test code.
@@ -64,14 +70,15 @@ it opens `/daisyui` (and the RTL variant) and `/arrays` from the built bundle,
 runs axe-core at named checkpoints in both site themes with zero violations
 allowed, and verifies finding-summary focus-to-target and presence repair on the
 daisyUI-rendered controls and add, insert, move, and remove with their focus and
-announcements on the daisyUI-rendered arrays. The Dagger pipeline runs it as the
-`accessibility` check; the `Dagger (demo)` workflow runs every check on pushes
-to `main` and on every pull request, so a change to the demo or to
-`schemaform-dioxus` (which the demo builds from the workspace) is covered. To
-run it yourself, from this directory:
+announcements on the daisyUI-rendered arrays. The `Demo` workflow runs it as
+the `Accessibility` job on pushes to `main` and on every pull request, so a
+change to the demo or to `schemaform-dioxus` (which the demo builds from the
+workspace) is covered. To run it yourself, from the repository root in the
+`devenv` shell:
 
 ```console
-dagger check accessibility
+just demo-build
+just demo-accessibility
 ```
 
 `e2e/README.md` lists the checkpoints and how to run the script against a
