@@ -223,6 +223,12 @@ all three (`devenv.nix` pins `wasm-bindgen-cli` to the lockfile's version;
 bump them together):
 
 ```console
+just test-browser
+```
+
+which runs:
+
+```console
 RUSTFLAGS="--cfg schemaform_test_validation_faults" \
 CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER="$(command -v wasm-bindgen-test-runner)" \
 GECKODRIVER="$(command -v geckodriver)" \
@@ -281,21 +287,23 @@ opens a WebView — and there is no artifact-size gate for the desktop binary.
 
 ### Continuous integration and release
 
-Every pull request and push to `main` runs the [Dagger](https://dagger.io)
-checks configured in `dagger.toml` against the locked dependency set:
-`rust:fmt`, `rust:build`, `rust:test`, `rust:clippy`, `rust:doc`, and
-`rust:audit` for this workspace, and `demo:build`, `demo:test`,
-`demo:accessibility` (Playwright with `axe-core` against the daisyUI page in
-both themes), and `demo:worker-bundle` for the `demo/` workspace. Pushes to
-`main` also deploy the demo.
+CI runs the [`just`](https://just.systems) recipes in the `justfile` inside the
+`devenv` shell, against the locked dependency set; `just ci` runs the same
+checks locally. Every pull request and push to `main` runs `fmt`, `clippy`,
+`test`, `package` (`cargo publish --dry-run`), `doc`, `audit`, and `deny` for
+this workspace (the `CI` workflow), and `demo-test`, `demo-build`, and
+`demo-accessibility` (Playwright with `axe-core` against the daisyUI page in
+both themes) for the `demo/` workspace (the `Demo` workflow). Pushes to `main`
+also deploy the demo, and pull requests from this repository get a preview.
 
-The browser test suite above, the interaction matrix, the artifact-size gate,
-the evidence archive, the desktop smoke checklist, and the `fuzz/` targets do
-not run in CI; run them by hand before cutting a release. Releases are cut from
-a clean `main` with
-[`cargo-release`](https://github.com/crate-ci/cargo-release): both crates take
-the shared workspace version, and the release commit and `v{version}` tag are
-signed.
+The browser test suite above (`just test-browser`), the interaction matrix,
+the artifact-size gate, the evidence archive, the desktop smoke checklist, and
+the `fuzz/` targets do not run in CI; run them by hand before cutting a release.
+Releases are cut from `main` by dispatching the `Release` workflow, with an
+exact version or a patch, minor, or major bump: it bumps the shared workspace
+version with [`cargo-release`](https://github.com/crate-ci/cargo-release),
+pushes the release commit, publishes both crates to crates.io, and creates the
+`v{version}` tag with its GitHub release.
 
 The interaction matrix runs the browser-neutral real-DOM suite in every pinned
 Chromium, Firefox, and WebKit cell at 320 and 1280 CSS pixels and 100 and 200

@@ -1,14 +1,7 @@
-{ pkgs, lib, ... }:
+{ pkgs, lib, config, ... }:
 
 {
   # dotenv.enable = true;
-
-  dagger = {
-    enable = true;
-    version = "v1.0.0-beta.15";
-
-    dang.enable = true;
-  };
 
   # Required by arborium
   env.CC_wasm32_unknown_unknown = "${pkgs.llvmPackages.clang-unwrapped}/bin/clang";
@@ -16,14 +9,14 @@
   packages =
     with pkgs;
     [
+      just
+      jq
+
       lld
       cargo-audit
       cargo-deny
       cargo-release
       cargo-watch
-
-      firefox
-      geckodriver
     ]
     ++ lib.optionals stdenv.hostPlatform.isLinux [
       # Desktop demo (`dx serve --platform desktop` from `demo/`, see
@@ -41,10 +34,37 @@
       xvfb-run
     ];
 
+  browsers = {
+    # The browser suite (`just test-browser`): wasm-bindgen-test-runner drives
+    # Firefox through geckodriver.
+    firefox.enable = true;
+
+    # The demo's accessibility check (`just demo-accessibility`), at the
+    # Playwright version demo/e2e/package-lock.json pins.
+    playwright = {
+      enable = true;
+      packageLock = ./demo/e2e/package-lock.json;
+      browsers = [ "chromium-headless-shell" ];
+    };
+  };
+
+  # `dx`, wasm-bindgen and wasm-opt at the versions demo/Cargo.lock pins.
+  # `devenv up` serves the demo with hot reload (process `dioxus`), next to the
+  # stylesheet watcher (process `demo-css`).
   dioxus = {
     enable = true;
 
     cargoLock = ./demo/Cargo.lock;
+
+    serve = {
+      enable = true;
+      directory = "demo";
+    };
+  };
+
+  processes.demo-css = {
+    exec = "npm ci && exec npm run watch";
+    cwd = "${config.devenv.root}/demo";
   };
 
   worker-build = {
@@ -52,6 +72,9 @@
 
     cargoLock = ./demo/Cargo.lock;
   };
+
+  # Deploys the demo (`just demo-deploy`, `just demo-preview`).
+  wrangler.enable = true;
 
   languages = {
     rust = {

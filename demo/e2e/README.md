@@ -87,12 +87,14 @@ failed step, or any uncaught page error.
 
 ## Running it
 
-In CI, the demo's Dagger pipeline runs it as the `accessibility` check: it
-mounts the `build` output into the Playwright image matching the version pinned
-here and runs this script against it. From `demo/`:
+In CI, the `Demo` workflow runs it as the `Accessibility` job against the
+bundle its `Build` job produced, in the repository's `devenv` shell, which
+provides Chromium at the Playwright version pinned here. From the repository
+root, in the `devenv` shell:
 
 ```console
-dagger check accessibility
+just demo-build
+just demo-accessibility
 ```
 
 Locally, against the served app (`dx serve` from `demo/`, see the demo README):
@@ -100,9 +102,11 @@ Locally, against the served app (`dx serve` from `demo/`, see the demo README):
 ```console
 cd e2e
 npm ci
-npx playwright install chromium
 node daisyui.mjs --url http://127.0.0.1:8080
 ```
+
+Outside the `devenv` shell, install the browser first with
+`npx playwright install chromium`.
 
 or against a built bundle (the directory holding `index.html`), which the
 script serves itself with the deployed worker's single-page fallback:
@@ -113,16 +117,18 @@ node daisyui.mjs --site ../target/dx/demo/release/web/public
 
 `--out <dir>` (default `./artifacts`, git-ignored) receives the full axe report
 and a full-page screenshot per checkpoint, the browser console and page errors
-per theme, and `report.json`. The Dagger check keeps only the script's output:
-a violation is reported there with its rule, impact, and the selectors of the
-offending elements, which is enough to reproduce it locally with the commands
-above. The browser is Chromium, the reference for axe.
+per theme, and `report.json`. The `Accessibility` job uploads that directory as
+the `demo-accessibility` artifact when the check fails; its log also reports a
+violation with its rule, impact, and the selectors of the offending elements,
+which is enough to reproduce it locally with the commands above. The browser is
+Chromium, the reference for axe.
 
 ## Pins
 
-`package.json` pins `playwright` and `axe-core` exactly. The Dagger check reads
-the Playwright version from it to pick the `mcr.microsoft.com/playwright`
-image, so bumping the package bumps the browsers with it; a mismatch fails at
-browser launch rather than silently testing another browser build.
+`package.json` pins `playwright` and `axe-core` exactly. The `devenv` shell
+reads the Playwright version from `package-lock.json` and installs the browsers
+of that version (`browsers.playwright` in `devenv.nix`), so bumping the package
+bumps the browsers with it. The version must be one nixpkgs packages: the shell
+refuses to build otherwise, rather than silently testing another browser build.
 
 [axe-core]: https://github.com/dequelabs/axe-core
