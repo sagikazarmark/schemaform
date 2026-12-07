@@ -95,9 +95,9 @@ fn locked_version(package: &str) -> Option<&str> {
 #[test]
 fn dependency_and_validator_configuration_match_the_qualified_release() {
     assert!(WORKSPACE_MANIFEST.contains(
-        "jsonschema = { version = \"=0.64.1\", default-features = false, features = [\"arbitrary-precision\"] }"
+        "jsonschema = { version = \"=0.65.0\", default-features = false, features = [\"arbitrary-precision\"] }"
     ));
-    assert!(WORKSPACE_MANIFEST.contains("referencing = \"=0.64.1\""));
+    assert!(WORKSPACE_MANIFEST.contains("referencing = \"=0.65.0\""));
     // `serde_json` is qualified through the lockfile below rather than an exact manifest
     // requirement: an exact requirement in the published crates would refuse to resolve in any
     // consumer whose lockfile already holds a newer patch release, while the lockfile, held by
@@ -105,14 +105,14 @@ fn dependency_and_validator_configuration_match_the_qualified_release() {
     // still names the qualified release as its minimum.
     assert!(
         WORKSPACE_MANIFEST.contains(
-            "serde_json = { version = \"1.0.154\", features = [\"arbitrary_precision\"] }"
+            "serde_json = { version = \"1.0.157\", features = [\"arbitrary_precision\"] }"
         )
     );
     for (package, version) in [
-        ("jsonschema", "0.64.1"),
-        ("jsonschema-regex", "0.64.1"),
-        ("referencing", "0.64.1"),
-        ("serde_json", "1.0.154"),
+        ("jsonschema", "0.65.0"),
+        ("jsonschema-regex", "0.65.0"),
+        ("referencing", "0.65.0"),
+        ("serde_json", "1.0.157"),
         ("fancy-regex", "0.20.2"),
         ("regex", "1.13.2"),
     ] {
@@ -519,7 +519,7 @@ fn resolved_validator_features_disable_defaults_and_enable_arbitrary_precision()
             "-e",
             "features",
             "-i",
-            "jsonschema@0.64.1",
+            "jsonschema@0.65.0",
         ])
         .output()
         .expect("cargo tree should inspect the resolved validator feature graph");
