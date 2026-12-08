@@ -1151,7 +1151,7 @@ dependencies = [
 [[package]]
 name = "dioxus-attributes"
 version = "0.1.0"
-source = "git+https://github.com/DioxusLabs/components?rev=bf007c15d0cf4d04d3181cc46cf12325aa773955#bf007c15d0cf4d04d3181cc46cf12325aa773955"
+source = "git+https://github.com/DioxusLabs/components?rev=8db95e8d6e024f3181547100ba74724db0793780#8db95e8d6e024f3181547100ba74724db0793780"
 dependencies = [
  "dioxus-rsx",
  "proc-macro2",
@@ -1372,9 +1372,9 @@ dependencies = [
 
 [[package]]
 name = "dioxus-field"
-version = "0.7.0"
+version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ad9469fcc2a21612f5dca5fe2120108b2ebebf5b334495ec4a9f4c6d99828968"
+checksum = "228c4e39f857731660bdb3b4823b39cd7f6bbce0f8c5e11a454da7d1ec0fee2c"
 dependencies = [
  "dioxus",
  "dioxus-core",
@@ -1582,7 +1582,7 @@ dependencies = [
 [[package]]
 name = "dioxus-primitives"
 version = "0.0.1"
-source = "git+https://github.com/DioxusLabs/components?rev=bf007c15d0cf4d04d3181cc46cf12325aa773955#bf007c15d0cf4d04d3181cc46cf12325aa773955"
+source = "git+https://github.com/DioxusLabs/components?rev=8db95e8d6e024f3181547100ba74724db0793780#8db95e8d6e024f3181547100ba74724db0793780"
 dependencies = [
  "dioxus",
  "dioxus-attributes",
