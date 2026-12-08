@@ -9,29 +9,40 @@ use crate::pages::*;
 /// class hooks (`src/forms.css`), compiled together by `npm run build`.
 const STYLE: Asset = asset!("assets/style.css");
 
-#[derive(Routable, Clone, PartialEq, Debug)]
-pub enum Route {
-    #[layout(DemoLayout)]
-    #[route("/")]
-    Home {},
-    #[route("/generated")]
-    Generated {},
-    #[route("/arrays")]
-    Arrays {},
-    #[route("/presentation")]
-    Presentation {},
-    #[route("/advisory")]
-    Advisory {},
-    #[route("/daisyui")]
-    Daisyui {},
-    #[route("/daisyui/rtl")]
-    DaisyuiRtl {},
-    #[route("/daisyui/builtin")]
-    DaisyuiBuiltin {},
-    #[route("/playground")]
-    Playground {},
-    #[route("/:..segments")]
-    NotFound { segments: Vec<String> },
+pub use route::Route;
+
+// The `Routable` derive emits its parsing code beside the enum, so a module is
+// the narrowest scope an `allow` can cover it in. Since Rust 1.100 the derive's
+// error wrapping for `NotFound`'s segments reads as unreachable code: a `String`
+// segment cannot fail to parse, so the error it would wrap is `Infallible`.
+#[allow(unreachable_code)]
+mod route {
+    use super::*;
+
+    #[derive(Routable, Clone, PartialEq, Debug)]
+    pub enum Route {
+        #[layout(DemoLayout)]
+        #[route("/")]
+        Home {},
+        #[route("/generated")]
+        Generated {},
+        #[route("/arrays")]
+        Arrays {},
+        #[route("/presentation")]
+        Presentation {},
+        #[route("/advisory")]
+        Advisory {},
+        #[route("/daisyui")]
+        Daisyui {},
+        #[route("/daisyui/rtl")]
+        DaisyuiRtl {},
+        #[route("/daisyui/builtin")]
+        DaisyuiBuiltin {},
+        #[route("/playground")]
+        Playground {},
+        #[route("/:..segments")]
+        NotFound { segments: Vec<String> },
+    }
 }
 
 #[component]
