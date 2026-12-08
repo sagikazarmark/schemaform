@@ -6,48 +6,48 @@
     {
       "name": "field",
       "git": "https://github.com/sagikazarmark/dioxus-daisyui-components.git",
-      "rev": "8bfd667ee335b4438f39808d6e9155dc808f18f4"
+      "rev": "706c7a0916b7a6450cd90c059a7395a47672ddbc"
     },
     {
       "name": "input",
       "git": "https://github.com/sagikazarmark/dioxus-daisyui-components.git",
-      "rev": "8bfd667ee335b4438f39808d6e9155dc808f18f4"
+      "rev": "706c7a0916b7a6450cd90c059a7395a47672ddbc"
     },
     {
       "name": "checkbox",
       "git": "https://github.com/sagikazarmark/dioxus-daisyui-components.git",
-      "rev": "8bfd667ee335b4438f39808d6e9155dc808f18f4"
+      "rev": "706c7a0916b7a6450cd90c059a7395a47672ddbc"
     },
     {
       "name": "native_select",
       "git": "https://github.com/sagikazarmark/dioxus-daisyui-components.git",
-      "rev": "8bfd667ee335b4438f39808d6e9155dc808f18f4"
+      "rev": "706c7a0916b7a6450cd90c059a7395a47672ddbc"
     },
     {
       "name": "radio_group",
       "git": "https://github.com/sagikazarmark/dioxus-daisyui-components.git",
-      "rev": "8bfd667ee335b4438f39808d6e9155dc808f18f4"
+      "rev": "706c7a0916b7a6450cd90c059a7395a47672ddbc"
     },
     {
       "name": "select",
       "git": "https://github.com/sagikazarmark/dioxus-daisyui-components.git",
-      "rev": "8bfd667ee335b4438f39808d6e9155dc808f18f4"
+      "rev": "706c7a0916b7a6450cd90c059a7395a47672ddbc"
     },
     {
       "name": "button",
       "git": "https://github.com/sagikazarmark/dioxus-daisyui-components.git",
-      "rev": "8bfd667ee335b4438f39808d6e9155dc808f18f4"
+      "rev": "706c7a0916b7a6450cd90c059a7395a47672ddbc"
     }
   ],
   "cargoDependencies": [
     {
       "name": "dioxus-field",
-      "version": "0.7.0"
+      "version": "0.9.0"
     },
     {
       "name": "dioxus-primitives",
       "git": "https://github.com/DioxusLabs/components",
-      "rev": "bf007c15d0cf4d04d3181cc46cf12325aa773955",
+      "rev": "8db95e8d6e024f3181547100ba74724db0793780",
       "default_features": false,
       "features": ["router"]
     },
