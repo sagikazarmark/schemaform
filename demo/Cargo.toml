@@ -53,6 +53,9 @@ serde_json = "1"
 # web-sys feature itself. `console` is where the examples report form operation
 # failures in the browser.
 web-sys = { version = "0.3", features = ["Location", "Window", "console"] }
+# devenv matches worker-build to the SDK in Cargo.lock. The static demo
+# doesn't need the Workers runtime in its web or desktop builds.
+worker = { version = "0.9.0", optional = true }
 
 [dev-dependencies]
 # Native tests observe the daisyUI renderer through the markup it produces.

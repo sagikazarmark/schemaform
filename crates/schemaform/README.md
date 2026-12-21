@@ -14,10 +14,9 @@ themselves.
 
 The first release supports a non-null fixed-object root containing supported
 scalars, nested fixed objects, and one homogeneous array per root-to-leaf
-branch. Nullable support applies only to scalar controls; nullable fixed objects
-and nullable arrays are capability-blocking. Optional container properties may
-be absent but do not accept null. Unsupported editing semantics are reported
-explicitly rather than guessed or silently omitted.
+branch. Scalar controls and fixed-object properties may accept null. Nullable
+arrays and nullable object items are capability-blocking. Unsupported editing
+semantics are reported explicitly rather than guessed or silently omitted.
 
 Finite scalar choices come from `enum`, `const`, or a constant choice — a
 `oneOf` or `anyOf` of annotated constants — and a `uniqueItems` array over a
@@ -142,6 +141,11 @@ Validation findings expose stable keyword codes, instance and data-schema
 locations, and code-specific structured parameters through `ValidationFinding`;
 adapters and hosts own localized presentation text.
 
+For a live preview, `form.view().validation_outcome()` reports schema validity
+and `form.view().blocking_findings()` includes parse, validation, capability
+and external blockers even when hidden. Neither read finalizes edit buffers
+or marks submission attempted.
+
 ## Two Submission Paths
 
 The form is the authority on validity only when the host wants it to be.
@@ -244,6 +248,13 @@ ambiguous. An absent leaf control is created by its first edit: typing into an
 absent scalar creates the value. A multiple choice is a leaf control though its
 data is an array, so its first toggle creates the array (see
 [Finite Choices](#finite-choices)).
+
+For a fixed-object property with `"type": ["object", "null"]`, `set_null`
+writes JSON null, `materialize` turns absence or null into the object creation
+seed (a unique object default or `{}`), and `remove_value` removes the member
+when optional. Requiredness rules out removal, not null. Descendant edits
+require an existing object; setting it to null discards their buffers and
+retires any nested array items.
 
 The other policy — most form libraries seed defaults, and several protocols say
 a client SHOULD — is one call away rather than a walk over the definition tree

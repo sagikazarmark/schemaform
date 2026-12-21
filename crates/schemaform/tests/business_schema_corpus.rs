@@ -288,11 +288,7 @@ fn support_profile_is_complete_and_matches_corpus_classifications() {
             "editing",
             "implemented",
         ),
-        (
-            "structure.object.nullable-fixed",
-            "capability-blocking",
-            "implemented",
-        ),
+        ("structure.object.nullable-fixed", "editing", "implemented"),
         ("structure.scalar.string", "editing", "implemented"),
         ("structure.scalar.number", "editing", "implemented"),
         ("structure.scalar.integer", "editing", "implemented"),

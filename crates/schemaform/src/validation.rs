@@ -233,12 +233,19 @@ pub(crate) struct Validator {
     injected_failure_after: Option<usize>,
 }
 
-pub(crate) enum Outcome {
+/// Owned result of evaluating the canonical form data against its data schema.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Outcome {
+    /// The data satisfies the schema.
     Valid,
+    /// The data violates the schema.
     Invalid {
+        /// Retained validation findings, regardless of presentation visibility.
         findings: Vec<ValidationFinding>,
+        /// Whether the configured retention limit omitted further findings.
         truncated: bool,
     },
+    /// Evaluation could not determine validity reliably.
     Indeterminate(IndeterminateReason),
 }
 

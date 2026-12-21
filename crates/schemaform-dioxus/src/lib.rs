@@ -1480,8 +1480,8 @@ fn instantiate_array_template_children(
 /// `projection` must already be localized through [`localize_node_text`]. Stable finding ids are
 /// prefixed by `element_id`, so the same node rendered under a different element id yields
 /// distinct ids. `presence` is the node's current presence affordances: scalar controls compute
-/// them with [`scalar_presence_affordances`], homogeneous arrays in [`HomogeneousArray`], other
-/// containers pass an empty list. `incompatible_value` is the serialized value shown beside a
+/// them with [`scalar_presence_affordances`], objects and arrays with
+/// [`container_presence_affordances`]. `incompatible_value` is the serialized value shown beside a
 /// replace affordance ([`incompatible_value`] for controls, [`container_incompatible_value`] for
 /// containers).
 fn node_presentation(
@@ -1749,6 +1749,7 @@ fn HomogeneousArray(props: HomogeneousArrayProps) -> Element {
         &element_id,
         ContainerPresenceCallbacks {
             materialize,
+            set_null: None,
             replace,
             remove_value,
             scope: scope.clone(),
@@ -2173,88 +2174,6 @@ struct FixedObjectGroupProps {
     group: render::BoundGroup,
 }
 
-/// Renders the built-in presence buttons for a fixed-object group.
-///
-/// Only [`FixedObjectGroup`] uses this: homogeneous arrays hand their container presence out as
-/// affordances on [`render::NodePresentation::presence`]. When a `FixedObjectRenderer` seam lands,
-/// fixed objects move to affordances the same way and this helper is deleted.
-fn container_presence_actions(
-    form: &render::BoundForm,
-    actions: handle::ControlActions,
-    projection: &handle::NodeProjection,
-) -> Element {
-    let materialize_actions = actions.clone();
-    let replace_actions = actions.clone();
-    let remove_actions = actions;
-    let replacement = projection.creation_seed.clone();
-    let operation_errors = dioxus_core::try_consume_context::<OperationErrorHandler>();
-    let materialize_errors = operation_errors.clone();
-    let replace_errors = operation_errors.clone();
-    let remove_errors = operation_errors;
-    let incompatible_value = container_incompatible_value(projection);
-    let add_label = localize_builtin(
-        form,
-        BuiltinMessage::PresenceAdd {
-            label: projection.label.clone(),
-        },
-    );
-    let replace_label = localize_builtin(
-        form,
-        BuiltinMessage::PresenceReplace {
-            label: projection.label.clone(),
-        },
-    );
-    let remove_label = localize_builtin(
-        form,
-        BuiltinMessage::PresenceRemove {
-            label: projection.label.clone(),
-        },
-    );
-
-    rsx! {
-        div { class: "schemaform-presence-actions",
-            if let Some(value) = incompatible_value {
-                output { "data-incompatible-value": "", "{value}" }
-            }
-            if projection.allowed_operations.can_materialize() {
-                button {
-                    r#type: "button",
-                    "data-materialize": "",
-                    onclick: move |_| {
-                        report_operation(&materialize_errors, materialize_actions.materialize());
-                    },
-                    "{add_label}"
-                }
-            }
-            if projection.allowed_operations.can_replace_value()
-                && let Some(replacement) = replacement
-            {
-                button {
-                    r#type: "button",
-                    "data-replace-value": "",
-                    onclick: move |_| {
-                        report_operation(
-                            &replace_errors,
-                            replace_actions.replace_value(replacement.clone()),
-                        );
-                    },
-                    "{replace_label}"
-                }
-            }
-            if projection.allowed_operations.can_remove_value() {
-                button {
-                    r#type: "button",
-                    "data-remove-value": "",
-                    onclick: move |_| {
-                        report_operation(&remove_errors, remove_actions.remove_value());
-                    },
-                    "{remove_label}"
-                }
-            }
-        }
-    }
-}
-
 #[allow(non_snake_case)]
 fn FixedObjectGroup(props: FixedObjectGroupProps) -> Element {
     #[cfg(schemaform_test_validation_faults)]
@@ -2264,47 +2183,57 @@ fn FixedObjectGroup(props: FixedObjectGroupProps) -> Element {
         render::RenderNodeKind::StaticLayout,
         &props.group.element_id,
     );
-    let Ok(Some(reader)) = props.form.handle().node(props.group.identity) else {
-        return rsx! {};
-    };
-    let Ok(Some(mut projection)) = reader.read() else {
+    let reader = props
+        .form
+        .handle()
+        .node(props.group.identity)
+        .ok()
+        .flatten();
+    let projection = reader
+        .as_ref()
+        .and_then(|reader| reader.read().ok().flatten());
+    let callbacks = use_control_presence_callbacks(
+        reader.as_ref().map(handle::NodeReader::actions).as_ref(),
+        None,
+        projection
+            .as_ref()
+            .and_then(|node| node.creation_seed.clone()),
+        dioxus_core::try_consume_context::<OperationErrorHandler>(),
+    );
+    let Some(mut projection) = projection else {
         return rsx! {};
     };
     localize_node_text(&props.form, &mut projection);
-    let presence_actions = container_presence_actions(&props.form, reader.actions(), &projection);
+    let presence = container_presence_affordances(
+        &props.form,
+        &projection,
+        &props.group.element_id,
+        callbacks.into_container(),
+    );
     let presentation = node_presentation(
         &props.form,
         &projection,
         &props.group.element_id,
-        Vec::new(),
+        presence,
         container_incompatible_value(&projection),
     );
-    let described_by = presentation.described_by();
-    let invalid = presentation.invalid;
-    let help = presentation.present_help();
-    let presented_findings = presentation.present_findings();
-    let group_label = projection.label.clone();
-    rsx! {
-        fieldset {
-            id: props.group.element_id,
-            class: "schemaform-group schemaform-fixed-object",
-            "data-schemaform-fixed-object": "",
-            "aria-invalid": invalid,
-            "aria-describedby": described_by,
-            tabindex: "-1",
-            legend { "{group_label}" }
-            {help}
-            {presence_actions}
-            for node in props.group.children {
-                BoundNode {
-                    key: "{node.key()}",
-                    form: props.form.clone(),
-                    node,
-                }
+    let children = rsx! {
+        for node in props.group.children {
+            BoundNode {
+                key: "{node.key()}",
+                form: props.form.clone(),
+                node,
             }
-            {presented_findings}
         }
-    }
+    };
+    props
+        .form
+        .inner
+        .structure
+        .render_fixed_object(render::FixedObjectContext {
+            presentation,
+            children,
+        })
 }
 
 #[derive(Props, Clone, PartialEq)]
@@ -2950,11 +2879,11 @@ struct ControlPresenceCallbacks {
 }
 
 impl ControlPresenceCallbacks {
-    /// The subset a container offers: a multiple choice is an array node, so its presence is
-    /// computed by the container rules.
+    /// Fixed objects and multiple choices use the container presence rules.
     fn into_container(self) -> ContainerPresenceCallbacks {
         ContainerPresenceCallbacks {
             materialize: self.materialize,
+            set_null: Some(self.set_null),
             replace: self.replace,
             remove_value: self.remove_value,
             scope: self.scope,
@@ -2962,7 +2891,7 @@ impl ControlPresenceCallbacks {
     }
 }
 
-/// Creates the presence callbacks for one control.
+/// Creates the presence callbacks for one control or fixed object.
 ///
 /// Each callback performs its core operation through `actions` at invocation time and reports a
 /// failure to the host's `on_error`. `seed` is the definition's creation seed used by set;
@@ -3081,6 +3010,7 @@ fn scalar_presence_affordances(
 /// The hook-stable callbacks behind a container's presence affordances.
 struct ContainerPresenceCallbacks {
     materialize: Callback<()>,
+    set_null: Option<Callback<()>>,
     replace: Callback<()>,
     remove_value: Callback<()>,
     scope: render::AffordanceScope,
@@ -3088,10 +3018,8 @@ struct ContainerPresenceCallbacks {
 
 /// Computes the presence affordances the core allows for one container right now.
 ///
-/// This is the container counterpart of [`scalar_presence_affordances`]: materialize and remove
-/// value exactly when the core allows them; replace only while the core allows replacement and a
-/// creation seed exists. The homogeneous array hands the list out through its presentation;
-/// [`container_presence_actions`] still renders the same rules inline for fixed-object groups.
+/// Materialize, set null and remove value when the core allows them; replace only while the
+/// core allows replacement and a creation seed exists.
 fn container_presence_affordances(
     form: &render::BoundForm,
     projection: &handle::NodeProjection,
@@ -3111,6 +3039,18 @@ fn container_presence_affordances(
             format!("{element_id}-materialize"),
             None,
             callbacks.materialize,
+            &callbacks.scope,
+        ));
+    }
+    if operations.can_set_null()
+        && let Some(set_null) = callbacks.set_null
+    {
+        presence.push(Affordance::new(
+            AffordanceKind::SetNull,
+            localize_builtin(form, BuiltinMessage::PresenceSetNull { label: label() }),
+            format!("{element_id}-set-null"),
+            None,
+            set_null,
             &callbacks.scope,
         ));
     }
@@ -3811,20 +3751,22 @@ pub use edit::{
     use_choice_edit, use_multiple_choice_edit, use_text_edit,
 };
 pub use handle::{
-    ChoiceIdentity, ChoiceOptionProjection, CollectionActions, CollectionItemProjection,
-    ControlActions, FindingProjection, FormHandle, FormProjection, FormReader, HandleError,
-    HandleTransactionError, NodeProjection, NodeReader, use_form, use_form_with_defaults,
+    BlockedEdit, ChoiceIdentity, ChoiceOptionProjection, CollectionActions,
+    CollectionItemProjection, ControlActions, FindingProjection, FormHandle, FormProjection,
+    FormReader, FormSnapshot, HandleError, HandleTransactionError, NodeProjection, NodeReader,
+    use_form, use_form_with_defaults,
 };
 pub use render::{
     Affordance, AffordanceKind, BUILTIN_CONTROL_PRIORITY, BindError, BindFinding, BooleanLabels,
-    BoundForm, BuiltinCollection, BuiltinControlRenderer, BuiltinShell, CollectionContext,
-    CollectionItemContext, CollectionRenderer, ControlFacets, ControlKind, ControlMatcher,
-    ControlRegistry, ControlRenderContext, ControlRenderer, ExtensionHandler, ExtensionOccurrence,
-    ExtensionPrepareError, ExtensionRenderContext, FindingCollectionContext,
-    FindingCollectionPresenter, FindingDescriptor, FindingKind, FindingPresentation, Help,
-    InputType, Localizer, MessageDescriptor, NodePresentation, PreparedExtension,
-    PreparedExtensions, RenderConfiguration, RenderConfigurationBuilder, ShellContext,
-    ShellRenderer, StructureRenderers, TargetFocusAction, WriteOnlyReplacement,
+    BoundForm, BuiltinCollection, BuiltinControlRenderer, BuiltinFixedObject, BuiltinShell,
+    CollectionContext, CollectionItemContext, CollectionRenderer, ControlFacets, ControlKind,
+    ControlMatcher, ControlRegistry, ControlRenderContext, ControlRenderer, ExtensionHandler,
+    ExtensionOccurrence, ExtensionPrepareError, ExtensionRenderContext, FindingCollectionContext,
+    FindingCollectionPresenter, FindingDescriptor, FindingKind, FindingPresentation,
+    FixedObjectContext, FixedObjectRenderer, Help, InputType, Localizer, MessageDescriptor,
+    NodePresentation, PreparedExtension, PreparedExtensions, RenderConfiguration,
+    RenderConfigurationBuilder, ShellContext, ShellRenderer, StructureRenderers, TargetFocusAction,
+    WriteOnlyReplacement,
 };
 #[cfg(schemaform_test_validation_faults)]
 pub use render_observation::{RenderEvent, RenderNodeKind, RenderObservation, RenderObserver};

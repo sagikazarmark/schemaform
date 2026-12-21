@@ -85,7 +85,15 @@
         "tests": [
           "nullable_string_exposes_all_scalar_states_without_mutating_form_data",
           "scalar_operations_follow_presence_requiredness_and_compatibility",
-          "nullable_containers_remain_outside_scalar_presence_support"
+          "nullable_arrays_and_nullable_object_items_remain_unsupported"
+        ]
+      },
+      {
+        "id": "optional-fixed-object-facade",
+        "path": "crates/schemaform/tests/optional_fixed_object_facade.rs",
+        "platforms": ["native"],
+        "tests": [
+          "nullable_fixed_object_round_trips_absent_null_empty_and_populated_states"
         ]
       },
       {
@@ -441,7 +449,8 @@
           "scalar-array-facade::scalar_array_append_and_remove_preserve_surviving_item_identity",
           "fixed-object-array-facade::generated_fixed_object_item_template_edits_nested_rows_and_submits",
           "fixed-object-array-facade::arrays_nested_in_fixed_object_items_are_capability_blocking_through_references",
-          "scalar-presence-facade::nullable_containers_remain_outside_scalar_presence_support",
+          "scalar-presence-facade::nullable_arrays_and_nullable_object_items_remain_unsupported",
+          "optional-fixed-object-facade::nullable_fixed_object_round_trips_absent_null_empty_and_populated_states",
           "deferred-shape-profile::recursive_projection_stops_once_and_keeps_recursive_validation_authoritative",
           "multiple-choice-facade::a_unique_items_array_of_enum_items_is_a_multiple_choice_and_stays_an_array",
           "multiple-choice-facade::checking_options_appends_by_value_in_option_order_not_check_order",
@@ -757,8 +766,8 @@
     {
       "id": "structure.object.nullable-fixed",
       "construct": "object",
-      "context": "One fixed-object kind plus null requested as a control",
-      "target": "capability-blocking",
+      "context": "Fixed-object property accepting null independently of requiredness",
+      "target": "editing",
       "current": "implemented"
     },
     {

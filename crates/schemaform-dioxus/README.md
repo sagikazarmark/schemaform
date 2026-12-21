@@ -92,6 +92,31 @@ handle retained after the Dioxus scope that created it is unmounted returns
 `HandleError::Disposed` before reading or mutating core state; render preflight
 reports the corresponding `BindFinding::Disposed`.
 
+## Live previews
+
+`form.reader().snapshot()` subscribes to form transitions and returns one owned
+`FormSnapshot`. It includes `data_revision`, `state_revision`, canonical
+`form_data`, `blocked_edits`, the core `validation_outcome`, and
+`has_blocking_findings`. The flag includes hidden validation and external
+findings, parse blockers, indeterminate validation and blocking capability
+findings. Reading leaves submission state, edit buffers and visibility alone.
+
+```rust
+# use dioxus::prelude::*;
+# fn preview(form: schemaform_dioxus::FormHandle) {
+let reader = form.reader();
+let preview = use_memo(move || reader.snapshot());
+if let Ok(state) = preview() && !state.has_blocking_findings {
+    println!("{}", state.form_data);
+}
+# }
+```
+
+For example, typing `5.` into a number keeps `5` in the JSON. Its `BlockedEdit`
+holds the exact `text`, parse `kind`, stable `target` and current `binding`,
+which follows an array item when moved. Use `reader.read()` for visible
+findings without cloning the JSON, or `reader.form_data()` for a nonreactive copy.
+
 ## Customization And Localization
 
 Finding summaries identify a bound target as `Label (/current/pointer): message`.
@@ -616,14 +641,56 @@ let configuration = RenderConfiguration::builder()
 `ShellRenderer::shell` runs during rendering and is not a hook-safe call site;
 a shell that needs hooks renders a child component and passes the context as
 props (`ShellContext` is `PartialEq`). Note what that equality buys: the
-`Element` fields of `ShellContext`, `CollectionContext`, and
+`Element` fields of `ShellContext`, `FixedObjectContext`, `CollectionContext`, and
 `CollectionItemContext` (`summary`, `body`, `items`, `announcement`,
 `children`) are fresh on every render and compare by pointer, so a child
 component taking one of these contexts re-renders whenever its host does. The
 pattern gives structure renderers a place for hooks, not memoization; only
 `ControlRenderContext` compares by value.
 
-The second slot is the **collection**: the chrome of a homogeneous array and of
+The **fixed object** slot replaces the `BuiltinFixedObject` fieldset.
+Register a `FixedObjectRenderer` with `StructureRenderers::with_fixed_object`.
+Its `fixed_object` method receives a `FixedObjectContext`: `presentation`
+contains the localized label, help, findings, incompatible value and authorized
+presence actions; `children` contains the already-bound child controls and
+layouts. Place it once. Keep the group focusable with its supplied `element_id`
+so summary navigation can reach the group as well as its children.
+
+```rust
+use dioxus::prelude::*;
+use schemaform_dioxus::{FixedObjectContext, FixedObjectRenderer, StructureRenderers};
+
+struct Settings;
+impl FixedObjectRenderer for Settings {
+    fn fixed_object(&self, context: FixedObjectContext) -> Element {
+        let p = context.presentation;
+        let described_by = p.described_by();
+        let help = p.present_help();
+        let findings = p.present_findings();
+        rsx! {
+            fieldset {
+                id: p.element_id, tabindex: "-1",
+                "aria-invalid": p.invalid, "aria-describedby": described_by,
+                legend {
+                    "{p.label}"
+                    for action in p.presence { {action.present()} }
+                }
+                {help}
+                if let Some(value) = p.incompatible_value { output { "{value}" } }
+                div { class: "settings-fields", {context.children} }
+                {findings}
+            }
+        }
+    }
+}
+let structure = StructureRenderers::default().with_fixed_object(Settings);
+```
+
+`Materialize` creates an object from absence or an accepted null. `SetNull`
+writes null, `RemoveValue` removes an optional member, and `Replace` repairs
+incompatible data. Read-only groups offer no actions.
+
+The **collection** slot controls the chrome of a homogeneous array and of
 each of its items. `CollectionRenderer` has two methods. `collection` receives
 a `CollectionContext`:
 
@@ -675,7 +742,7 @@ per-item state renders a child component (both contexts are `PartialEq`, with
 the caveat above) rather than carrying state between the two calls.
 
 An affordance belongs to the scope that computed it — the item host for item
-affordances, the collection for `append`, the control host for presence, the
+affordances, the collection for `append`, the control or container for presence, the
 form for submit. Once that scope is gone (the item was removed, or the form was
 rebound), `invoke()` performs nothing and reports
 `HandleError::StaleAffordance` to `on_error`, like any other failed operation.
@@ -886,8 +953,8 @@ Three consequences of that bridge are visible to a host:
 It inherits the core trust boundary: data schemas must be application-trusted
 for evaluator work, referenced resources are supplied in memory, and structural
 limits are not hostile-schema execution containment. It also inherits the core
-capability boundary: nullable support is limited to scalar controls, while
-nullable fixed objects and arrays are capability-blocking.
+capability boundary: scalar controls and fixed-object properties may accept
+null, while nullable arrays and nullable object items are capability-blocking.
 
 ## Feature Flags
 

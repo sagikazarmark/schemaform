@@ -285,19 +285,22 @@ fn empty_is_distinct_only_when_the_empty_string_is_compatible() {
 }
 
 #[test]
-fn nullable_containers_remain_outside_scalar_presence_support() {
-    for (container, property) in [
+fn nullable_arrays_and_nullable_object_items_remain_unsupported() {
+    for (container, code, property) in [
         (
-            "object",
+            "object item",
+            "structure.array.homogeneous-scalar",
             json!({
-                "type": ["object", "null"],
-                "properties": {
-                    "nested": { "type": "string" }
+                "type": "array",
+                "items": {
+                    "type": ["object", "null"],
+                    "properties": { "nested": { "type": "string" } }
                 }
             }),
         ),
         (
             "array",
+            "validation.type.ambiguous",
             json!({
                 "type": ["array", "null"],
                 "items": { "type": "string" }
@@ -316,7 +319,8 @@ fn nullable_containers_remain_outside_scalar_presence_support() {
             panic!("nullable {container} should produce a capability report");
         };
         assert!(report.findings().any(|finding| {
-            finding.code() == "validation.type.ambiguous"
+            finding.is_blocking()
+                && finding.code() == code
                 && finding.instance_location().as_str() == "/value"
         }));
     }

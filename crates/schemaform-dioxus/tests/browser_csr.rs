@@ -24,11 +24,11 @@ use schemaform::{
 use schemaform_dioxus::{
     CollectionContext, CollectionItemContext, CollectionRenderer, ControlMatcher, ControlRegistry,
     ControlRenderContext, ControlRenderer, ExtensionHandler, ExtensionOccurrence,
-    ExtensionPrepareError, ExtensionRenderContext, FindingCollectionPresenter, FormHandle,
-    HandleError, HandleTransactionError, Localizer, PreparedExtension, RenderConfiguration,
-    RenderEvent, RenderNodeKind, RenderObservation, RenderObserver,
-    SchemaForm as RequiredSchemaForm, ShellContext, ShellRenderer, StructureRenderers,
-    SubmissionMode, TargetFocusAction,
+    ExtensionPrepareError, ExtensionRenderContext, FindingCollectionPresenter, FixedObjectContext,
+    FixedObjectRenderer, FormHandle, HandleError, HandleTransactionError, Localizer,
+    PreparedExtension, RenderConfiguration, RenderEvent, RenderNodeKind, RenderObservation,
+    RenderObserver, SchemaForm as RequiredSchemaForm, ShellContext, ShellRenderer,
+    StructureRenderers, SubmissionMode, TargetFocusAction,
     render::{BindFinding, FindingCollectionContext},
     use_choice_edit, use_form, use_text_edit,
 };
@@ -2369,13 +2369,57 @@ fn nested_fixed_object_test_app(props: TestAppProps) -> Element {
 }
 
 fn optional_fixed_object_test_app(props: TestAppProps) -> Element {
+    settings_app(props, RenderConfiguration::default(), json!("object"))
+}
+
+struct TestFixedObject;
+
+impl FixedObjectRenderer for TestFixedObject {
+    fn fixed_object(&self, context: FixedObjectContext) -> Element {
+        let presentation = context.presentation;
+        let help = presentation.present_help();
+        let findings = presentation.present_findings();
+        let described_by = presentation.described_by();
+        rsx! {
+            section {
+                id: presentation.element_id,
+                "data-settings": "",
+                tabindex: "-1",
+                "aria-invalid": presentation.invalid,
+                "aria-describedby": described_by,
+                header {
+                    h2 { "{presentation.label}" }
+                    for action in presentation.presence {
+                        {test_affordance_button(action)}
+                    }
+                }
+                {help}
+                div { "data-fields": "", {context.children} }
+                {findings}
+            }
+        }
+    }
+}
+
+fn custom_fixed_object_test_app(props: TestAppProps) -> Element {
+    let configuration = RenderConfiguration::builder()
+        .structure(StructureRenderers::default().with_fixed_object(TestFixedObject))
+        .build();
+    settings_app(props, configuration, json!("object"))
+}
+
+fn settings_app(
+    props: TestAppProps,
+    configuration: RenderConfiguration,
+    kind: serde_json::Value,
+) -> Element {
     let definition = FormDefinition::compile(json!({
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "additionalProperties": false,
         "properties": {
             "settings": {
-                "type": "object",
+                "type": kind,
                 "title": "Settings",
                 "default": { "name": "Li" },
                 "additionalProperties": false,
@@ -2389,9 +2433,9 @@ fn optional_fixed_object_test_app(props: TestAppProps) -> Element {
     .expect("the optional fixed object should compile");
     let form = use_form(definition, json!({}))
         .expect("the absent optional object should remain constructible");
-    let bound = RenderConfiguration::default()
+    let bound = configuration
         .bind(&form)
-        .expect("the optional fixed object should bind to built-in renderers");
+        .expect("the optional fixed object should bind");
     props
         .handle
         .borrow_mut()
@@ -8613,6 +8657,115 @@ async fn nested_local_reference_edits_validates_and_submits_in_the_browser() {
         Some("false")
     );
 
+    root.remove();
+}
+
+#[wasm_bindgen_test]
+async fn custom_fixed_object_keeps_presence_actions_child_findings_and_summary_focus() {
+    let MountedTestApp {
+        root, form_handle, ..
+    } = mount_test_app(custom_fixed_object_test_app).await;
+    let group = root
+        .query_selector("section[data-settings]")
+        .unwrap()
+        .unwrap();
+    let fields = group.query_selector("[data-fields]").unwrap().unwrap();
+    let input = input_with_binding(&fields, "/settings/name");
+    let button = |kind: &str| {
+        group
+            .query_selector(&format!("header > button[data-test-affordance='{kind}']"))
+            .unwrap()
+            .map(|element| element.dyn_into::<web_sys::HtmlElement>().unwrap())
+    };
+    assert_eq!(
+        group
+            .query_selector("h2")
+            .unwrap()
+            .unwrap()
+            .text_content()
+            .as_deref(),
+        Some("Settings")
+    );
+    let add = button("Materialize").unwrap();
+    assert_eq!(add.text_content().as_deref(), Some("Add Settings"));
+    add.click();
+    poll_dom(|| (input.value() == "Li" && !input.read_only()).then_some(())).await;
+    let label = fields
+        .query_selector(&format!("label[for='{}']", input.id()))
+        .unwrap()
+        .unwrap();
+    assert!(label.text_content().unwrap().contains("Name"));
+    let form = root
+        .query_selector("form")
+        .unwrap()
+        .unwrap()
+        .dyn_into::<HtmlFormElement>()
+        .unwrap();
+    dispatch_submit(&form);
+    wait_for_summary_focus(&root).await;
+    let finding = fields
+        .query_selector("[data-validation-finding='minLength']")
+        .unwrap()
+        .unwrap();
+    assert_eq!(input.get_attribute("aria-describedby"), Some(finding.id()));
+    root.query_selector("[data-finding-summary] [data-finding='minLength'] button")
+        .unwrap()
+        .unwrap()
+        .dyn_into::<web_sys::HtmlElement>()
+        .unwrap()
+        .click();
+    wait_for_input_focus(&input, "nested finding").await;
+
+    button("RemoveValue").unwrap().click();
+    poll_dom(|| button("Materialize")).await;
+    assert_eq!(form_handle.reader().form_data().unwrap(), json!({}));
+    form_handle.reinitialize(json!({"settings": 8})).unwrap();
+    poll_dom(|| button("Replace")).await.click();
+    poll_dom(|| (input.value() == "Li").then_some(())).await;
+    assert_eq!(
+        form_handle.reader().form_data().unwrap(),
+        json!({"settings":{"name":"Li"}})
+    );
+    form_handle.set_read_only(true).unwrap();
+    poll_dom(|| {
+        group
+            .query_selector("header button")
+            .unwrap()
+            .is_none()
+            .then_some(())
+    })
+    .await;
+    root.remove();
+}
+
+#[wasm_bindgen_test]
+async fn nullable_fixed_object_offers_distinct_add_set_null_and_remove_buttons() {
+    let MountedTestApp {
+        root, form_handle, ..
+    } = mount_test_app(|props| {
+        settings_app(
+            props,
+            RenderConfiguration::default(),
+            json!(["object", "null"]),
+        )
+    })
+    .await;
+    for (marker, expected) in [
+        ("set-null", json!({"settings":null})),
+        ("materialize", json!({"settings":{"name":"Li"}})),
+        ("set-null", json!({"settings":null})),
+        ("remove-value", json!({})),
+    ] {
+        let selector = format!(
+            "[data-schemaform-fixed-object] > .schemaform-presence-actions > button[data-{marker}]"
+        );
+        poll_dom(|| root.query_selector(&selector).unwrap())
+            .await
+            .dyn_into::<web_sys::HtmlElement>()
+            .unwrap()
+            .click();
+        poll_dom(|| (form_handle.reader().form_data().ok()? == expected).then_some(())).await;
+    }
     root.remove();
 }
 

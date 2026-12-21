@@ -86,7 +86,7 @@ impl FormDefinition {
         let (root_title, root_title_warning) = text_annotation(&root_applicable, "title");
         let (root_help, root_description_warning) =
             text_annotation(&root_applicable, "description");
-        let root_kind = infer_kind(&root_applicable);
+        let root_kind = infer_non_property_kind(&root_applicable);
         let (root_has_scalar_choices, root_choice_findings) =
             match scalar_choices(&root_applicable, root_kind) {
                 Ok(choices) => (choices.is_some(), Vec::new()),
@@ -639,6 +639,7 @@ fn compile_properties<'a>(
                     schema_locations,
                     presentation,
                     required: is_required,
+                    accepts_null: applicable_accepts_null(&child_schemas),
                     creation_seed: object_creation_seed(&child_schemas),
                 });
                 let mut child_active_locations = active_locations.clone();
@@ -776,7 +777,7 @@ fn compile_homogeneous_array<'a>(
         traversal,
     )?;
     let item_schemas = expansion.schemas;
-    let kind = infer_kind(&item_schemas);
+    let kind = infer_non_property_kind(&item_schemas);
     let mut findings = expansion.recursive_findings;
     let choices = match scalar_choices(&item_schemas, kind) {
         Ok(choices) => choices,
@@ -820,6 +821,7 @@ fn compile_homogeneous_array<'a>(
             schema_locations: schema_locations(&item_schemas),
             presentation: item_presentation,
             required: true,
+            accepts_null: false,
             creation_seed: creation_seed.clone(),
         }];
         let mut arrays = Vec::new();
@@ -2606,6 +2608,13 @@ fn unsupported_region(
     }
 }
 
+// Only object properties have the presence operations to switch between null
+// and an object. The form root and an array's item root must stay non-null objects.
+fn infer_non_property_kind(applicable: &[LocatedSchema<'_>]) -> Option<ProjectedKind> {
+    infer_kind(applicable)
+        .filter(|kind| *kind != ProjectedKind::Object || !applicable_accepts_null(applicable))
+}
+
 fn infer_kind(applicable: &[LocatedSchema<'_>]) -> Option<ProjectedKind> {
     let mut declarations = applicable
         .iter()
@@ -2619,11 +2628,7 @@ fn infer_kind(applicable: &[LocatedSchema<'_>]) -> Option<ProjectedKind> {
     if kinds.is_empty() {
         return accepts_null.then_some(ProjectedKind::Null);
     }
-    if accepts_null
-        && kinds
-            .iter()
-            .any(|kind| matches!(kind, ProjectedKind::Object | ProjectedKind::Array))
-    {
+    if accepts_null && kinds.contains(&ProjectedKind::Array) {
         return None;
     }
     if kinds == BTreeSet::from([ProjectedKind::Number, ProjectedKind::Integer]) {
@@ -3227,6 +3232,7 @@ struct ObjectDefinition {
     schema_locations: Vec<SchemaLocationDefinition>,
     presentation: NodePresentation,
     required: bool,
+    accepts_null: bool,
     creation_seed: Value,
 }
 
@@ -3397,6 +3403,10 @@ impl<'a> ObjectDefinitionView<'a> {
 
     pub fn is_required(&self) -> bool {
         self.object.required
+    }
+
+    pub fn accepts_null(&self) -> bool {
+        self.object.accepts_null
     }
 }
 
@@ -4357,16 +4367,20 @@ impl Form {
     pub fn materialize_structure(&mut self, binding: &str, seed: &Value) -> Result<(), EditError> {
         let binding = PointerBuf::parse(binding.to_owned())
             .map_err(|_| EditError::UnknownControl(binding.to_owned()))?;
-        if binding.resolve(&self.form_data).is_ok() || !(seed.is_object() || seed.is_array()) {
+        if binding
+            .resolve(&self.form_data)
+            .is_ok_and(|current| !(current.is_null() && seed.is_object()))
+            || !(seed.is_object() || seed.is_array())
+        {
             return Err(EditError::OperationNotAllowed(binding.to_string()));
         }
-        set_bound_value(&binding, &mut self.form_data, seed.clone())
-            .map_err(|_| EditError::UnresolvedControl(binding.to_string()))?;
-        self.reconcile_authoritative_arrays(&binding);
-        self.external_finding_batches.clear();
-        self.data_revision += 1;
-        self.state_revision += 1;
-        Ok(())
+        self.write_structure(&binding, seed)
+    }
+
+    pub fn set_object_null(&mut self, binding: &str) -> Result<(), EditError> {
+        let binding = PointerBuf::parse(binding.to_owned())
+            .map_err(|_| EditError::UnknownControl(binding.to_owned()))?;
+        self.write_structure(&binding, &Value::Null)
     }
 
     /// Replaces the present value at `binding` with the object or array
@@ -4389,26 +4403,13 @@ impl Form {
         {
             return Err(EditError::OperationNotAllowed(binding.to_string()));
         }
-        set_bound_value(&binding, &mut self.form_data, value.clone())
+        self.write_structure(&binding, value)
+    }
+
+    fn write_structure(&mut self, binding: &PointerBuf, value: &Value) -> Result<(), EditError> {
+        set_bound_value(binding, &mut self.form_data, value.clone())
             .map_err(|_| EditError::UnresolvedControl(binding.to_string()))?;
-        self.reconcile_authoritative_arrays(&binding);
-        for control in &mut self.controls {
-            if control.definition.binding.starts_with(&binding) {
-                control.clear_edit_state();
-            }
-        }
-        for array in &mut self.arrays {
-            for (index, item) in array.items.iter_mut().enumerate() {
-                let item_binding = array_item_pointer(&array.definition.binding, index);
-                for control in &mut item.controls {
-                    let control_binding =
-                        append_relative_pointer(&item_binding, &control.definition.binding);
-                    if control_binding.starts_with(&binding) {
-                        control.clear_edit_state();
-                    }
-                }
-            }
-        }
+        self.reconcile_structure(binding);
         self.external_finding_batches.clear();
         self.data_revision += 1;
         self.state_revision += 1;
@@ -4419,9 +4420,14 @@ impl Form {
         let binding = PointerBuf::parse(binding.to_owned())
             .map_err(|_| EditError::UnknownControl(binding.to_owned()))?;
         self.remove_bound_value(&binding)?;
-        self.reconcile_authoritative_arrays(&binding);
+        self.reconcile_structure(&binding);
+        Ok(())
+    }
+
+    fn reconcile_structure(&mut self, binding: &PointerBuf) {
+        self.reconcile_authoritative_arrays(binding);
         for control in &mut self.controls {
-            if control.definition.binding.starts_with(&binding) {
+            if control.definition.binding.starts_with(binding) {
                 control.clear_edit_state();
             }
         }
@@ -4431,13 +4437,12 @@ impl Form {
                 for control in &mut item.controls {
                     let control_binding =
                         append_relative_pointer(&item_binding, &control.definition.binding);
-                    if control_binding.starts_with(&binding) {
+                    if control_binding.starts_with(binding) {
                         control.clear_edit_state();
                     }
                 }
             }
         }
-        Ok(())
     }
 
     fn reconcile_authoritative_arrays(&mut self, binding: &PointerBuf) {

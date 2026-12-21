@@ -578,7 +578,7 @@ pub mod definition {
                     data_schema_annotations: object.data_schema_annotations().clone(),
                     creation_seed: Some(object.creation_seed().clone()),
                     required: object.is_required(),
-                    accepts_null: false,
+                    accepts_null: object.accepts_null(),
                     choice_options: Vec::new(),
                     choice_selectable: false,
                     multiple_choice: false,
@@ -640,7 +640,7 @@ pub mod definition {
                     data_schema_annotations: object.data_schema_annotations().clone(),
                     creation_seed: Some(object.creation_seed().clone()),
                     required: object.is_required(),
-                    accepts_null: false,
+                    accepts_null: object.accepts_null(),
                     choice_options: Vec::new(),
                     choice_selectable: false,
                     multiple_choice: false,
@@ -2587,7 +2587,7 @@ pub mod definition {
             self.node.required
         }
 
-        /// Returns whether the bound scalar accepts JSON null.
+        /// Returns whether the bound scalar or fixed-object property accepts JSON null.
         ///
         /// Null acceptance is independent of [`Self::is_required`], which concerns
         /// whether an object member may be absent.
@@ -3534,6 +3534,8 @@ pub mod definition {
 }
 
 pub mod form {
+    pub use crate::validation::Outcome as ValidationOutcome;
+
     use std::{
         collections::{HashMap, HashSet},
         convert::Infallible,
@@ -5194,11 +5196,23 @@ pub mod form {
         /// Validation and external findings obey [`FindingVisibilityPolicy`];
         /// capability and parse findings are always visible.
         pub fn visible_findings(&self) -> impl Iterator<Item = FindingView<'_>> {
+            self.findings(false)
+        }
+
+        /// Iterates current blockers in presentation order, including hidden
+        /// findings, without finalizing edits or marking submission attempted.
+        pub fn blocking_findings(&self) -> impl Iterator<Item = FindingView<'_>> {
+            self.findings(true)
+        }
+
+        fn findings(&self, blockers_only: bool) -> impl Iterator<Item = FindingView<'_>> {
             let validation = self
                 .form
                 .validation_findings()
                 .iter()
-                .filter(|finding| self.form.validation_finding_visible(finding))
+                .filter(move |finding| {
+                    blockers_only || self.form.validation_finding_visible(finding)
+                })
                 .map(|finding| FindingView::Validation {
                     target: self
                         .form
@@ -5215,7 +5229,7 @@ pub mod form {
                 validation::Outcome::Invalid {
                     findings,
                     truncated: true,
-                } if self.form.aggregate_validation_outcome_visible() => {
+                } if blockers_only || self.form.aggregate_validation_outcome_visible() => {
                     Some(FindingView::ValidationFindingsTruncated {
                         target: self.root(),
                         retained: findings.len(),
@@ -5225,7 +5239,7 @@ pub mod form {
             };
             let indeterminate = match &self.form.validation {
                 validation::Outcome::Indeterminate(reason)
-                    if self.form.aggregate_validation_outcome_visible() =>
+                    if blockers_only || self.form.aggregate_validation_outcome_visible() =>
                 {
                     Some(FindingView::Indeterminate {
                         target: self.root(),
@@ -5234,29 +5248,37 @@ pub mod form {
                 }
                 _ => None,
             };
-            let capability =
-                self.form
-                    .definition
-                    .capability_findings()
-                    .map(|finding| FindingView::Capability {
-                        target: self
-                            .form
-                            .identity_for_finding_location(finding.instance_location()),
-                        finding,
-                    });
-            let external = self.form.external_finding_batches.iter().flat_map(|batch| {
-                batch.findings.iter().filter_map(|finding| {
-                    self.form
-                        .external_finding_visible(finding)
-                        .then_some(FindingView::External {
+            let capability = self
+                .form
+                .definition
+                .capability_findings()
+                .filter(move |finding| !blockers_only || finding.is_blocking())
+                .map(|finding| FindingView::Capability {
+                    target: self
+                        .form
+                        .identity_for_finding_location(finding.instance_location()),
+                    finding,
+                });
+            let external = self
+                .form
+                .external_finding_batches
+                .iter()
+                .flat_map(move |batch| {
+                    batch.findings.iter().filter_map(move |finding| {
+                        let include = if blockers_only {
+                            finding.is_blocking()
+                        } else {
+                            self.form.external_finding_visible(finding)
+                        };
+                        include.then(|| FindingView::External {
                             target: self
                                 .form
                                 .identity_for_finding_location(finding.instance_location()),
                             source: batch.source.as_str(),
                             finding,
                         })
-                })
-            });
+                    })
+                });
             let parse = self
                 .form
                 .instance_identities()
@@ -5388,14 +5410,23 @@ pub mod form {
             if definition.semantic_kind() == Some(SemanticKind::FixedObject) {
                 let mut operations = AllowedOperations::default();
                 let current = self.current_data();
-                if current.is_some_and(|value| !value.is_object()) {
-                    operations |= AllowedOperations::REPLACE_VALUE;
-                    if !definition.is_required() {
-                        operations |= AllowedOperations::REMOVE_VALUE;
+                if current.is_none() && !self.parent_is_object() {
+                    return operations;
+                }
+                match current {
+                    None => operations |= AllowedOperations::MATERIALIZE,
+                    Some(Value::Null) if definition.accepts_null() => {
+                        operations |= AllowedOperations::MATERIALIZE;
                     }
-                } else if current.is_none() && self.parent_is_object() {
-                    operations |= AllowedOperations::MATERIALIZE;
-                } else if current.is_some() && !definition.is_required() {
+                    Some(value) if !value.is_object() => {
+                        operations |= AllowedOperations::REPLACE_VALUE
+                    }
+                    _ => {}
+                }
+                if definition.accepts_null() && !current.is_some_and(Value::is_null) {
+                    operations |= AllowedOperations::SET_NULL;
+                }
+                if current.is_some() && !definition.is_required() {
                     operations |= AllowedOperations::REMOVE_VALUE;
                 }
                 return operations;
@@ -5878,7 +5909,7 @@ pub mod form {
         }
     }
 
-    /// Submission or presentation status of schema validation.
+    /// Borrowed status of schema validation.
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum ValidationOutcomeView<'a> {
         Valid,
@@ -5887,6 +5918,23 @@ pub mod form {
             truncated: bool,
         },
         Indeterminate(&'a IndeterminateReason),
+    }
+
+    impl ValidationOutcomeView<'_> {
+        /// Copies the outcome, including retained findings, out of the form.
+        pub fn into_owned(self) -> ValidationOutcome {
+            match self {
+                Self::Valid => ValidationOutcome::Valid,
+                Self::Invalid {
+                    findings,
+                    truncated,
+                } => ValidationOutcome::Invalid {
+                    findings: findings.to_vec(),
+                    truncated,
+                },
+                Self::Indeterminate(reason) => ValidationOutcome::Indeterminate(reason.clone()),
+            }
+        }
     }
 
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -6401,12 +6449,18 @@ pub mod form {
             })
         }
 
-        /// Sets a null-capable scalar control to JSON null.
+        /// Sets a nullable scalar or fixed-object property to JSON null.
+        /// Setting an object to null discards descendant edits and array items.
         pub fn set_null(
             &mut self,
             target: InstanceIdentity,
         ) -> Result<Transition, UserOperationError> {
             let binding = self.binding_for_operation(target, AllowedOperations::can_set_null)?;
+            if self.form.node(target).is_some_and(|node| {
+                node.definition().semantic_kind() == Some(SemanticKind::FixedObject)
+            }) {
+                return self.apply_structural_edit(binding, engine::Form::set_object_null);
+            }
             self.apply_scalar_edit(target, binding, |form, binding| {
                 form.set_value(binding, &Value::Null)
             })
@@ -6582,7 +6636,8 @@ pub mod form {
                 .topology_transition(before, after, identities_before, changed))
         }
 
-        /// Creates a missing object or array from the definition's compiled seed.
+        /// Creates a missing object or array, or turns a nullable object's null
+        /// into an object, using the definition's compiled seed.
         ///
         /// The operation is available only when the parent exists as an object and
         /// the definition has a creation seed.

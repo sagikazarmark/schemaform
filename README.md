@@ -27,8 +27,8 @@ two packages: the Dioxus-free `schemaform` core and the client-side
   booleans, finite choices, nullable scalars, null-only values, and constants.
   Missing, null, empty, compatible, and incompatible states are preserved and
   repaired through explicit operations rather than render-time mutation.
-- **Fixed objects:** nested objects, optional objects that materialize only
-  through explicit actions, open objects that preserve and validate undeclared
+- **Fixed objects:** nested objects, optional and nullable properties with
+  explicit presence actions, open objects that preserve and validate undeclared
   members, and compatible `allOf` branches that contribute controls,
   requiredness, constraints, and provenance without merging schema documents.
 - **Homogeneous arrays:** opaque per-item identity, including for duplicate
@@ -155,9 +155,10 @@ scalars, nested fixed objects, and one homogeneous array per root-to-leaf
 branch. Fixed-object array items may contain nested fixed objects but not
 arrays.
 
-Nullable support applies only to scalar controls: nullable fixed objects and
-nullable arrays are capability-blocking. Optional container properties may be
-absent but do not accept null. Schema-valued additional properties and pattern
+Scalar controls and fixed-object properties may accept null. An optional
+nullable object preserves absence, `null`, `{}`, and populated objects as
+distinct states. Nullable arrays and nullable object items remain
+capability-blocking. Schema-valued additional properties and pattern
 properties warn when the declared projection is fixed, and block when they are
 required to determine the editable members.
 
