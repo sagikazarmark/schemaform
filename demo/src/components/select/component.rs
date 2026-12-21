@@ -286,8 +286,8 @@ impl SelectValueAppearance {
 ///
 /// This is the second half of the lift ADR-0006 describes, and the half that is
 /// this component's own: daisyUI marks the chosen row of a menu with
-/// `menu-active`, and `.menu` matches no ARIA attribute at all: not the
-/// `aria-selected` the primitive puts on the option, not anything else, so the
+/// `menu-active`, and `.menu` matches `aria-current` rather than the
+/// `aria-selected` the Primitive puts on the option, so the
 /// chosen option would otherwise render identically to every other one.
 ///
 /// `SelectContext` is private, so an option cannot read the value from the
@@ -777,9 +777,7 @@ pub fn SelectOption<T: Clone + PartialEq + 'static>(
     let selection = use_context::<Selection<T>>();
 
     // Tier 2 on the selected state, on the option rather than on its wrapper:
-    // daisyUI's active row is `li > .menu-active`, and `.menu` matches no ARIA
-    // attribute at all, so `aria-selected`, which the primitive does set, is
-    // invisible to it.
+    // daisyUI matches `aria-current`, not the Primitive's `aria-selected`.
     let selected = if *selection.value.read() == Some(value()) {
         "menu-active"
     } else {

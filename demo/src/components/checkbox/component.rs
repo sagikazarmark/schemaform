@@ -175,8 +175,8 @@ impl CheckboxSize {
 
 /// A checkbox styled with daisyUI's `checkbox` classes.
 ///
-/// The checked state needs no bridging: daisyUI matches the `aria-checked`
-/// attribute the primitive already sets, so nothing here emits a class for it.
+/// Checked and indeterminate states are Tier 1: daisyUI draws the tick and
+/// dash from the Primitive's `aria-checked` attribute on the visible button.
 /// Producer-defined invalidity emits `checkbox-error` when no colour is passed.
 /// A tri-state `binding` wins over a two-state `bool_binding`; otherwise either
 /// type resolves from Field Context before standalone state. Metadata and focus

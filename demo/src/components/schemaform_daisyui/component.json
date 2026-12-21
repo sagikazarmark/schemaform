@@ -6,37 +6,37 @@
     {
       "name": "field",
       "git": "https://github.com/sagikazarmark/dioxus-daisyui-components.git",
-      "rev": "706c7a0916b7a6450cd90c059a7395a47672ddbc"
+      "rev": "672006923a0ac974610a74ceeaac5ba9471ee304"
     },
     {
       "name": "input",
       "git": "https://github.com/sagikazarmark/dioxus-daisyui-components.git",
-      "rev": "706c7a0916b7a6450cd90c059a7395a47672ddbc"
+      "rev": "672006923a0ac974610a74ceeaac5ba9471ee304"
     },
     {
       "name": "checkbox",
       "git": "https://github.com/sagikazarmark/dioxus-daisyui-components.git",
-      "rev": "706c7a0916b7a6450cd90c059a7395a47672ddbc"
+      "rev": "672006923a0ac974610a74ceeaac5ba9471ee304"
     },
     {
       "name": "native_select",
       "git": "https://github.com/sagikazarmark/dioxus-daisyui-components.git",
-      "rev": "706c7a0916b7a6450cd90c059a7395a47672ddbc"
+      "rev": "672006923a0ac974610a74ceeaac5ba9471ee304"
     },
     {
       "name": "radio_group",
       "git": "https://github.com/sagikazarmark/dioxus-daisyui-components.git",
-      "rev": "706c7a0916b7a6450cd90c059a7395a47672ddbc"
+      "rev": "672006923a0ac974610a74ceeaac5ba9471ee304"
     },
     {
       "name": "select",
       "git": "https://github.com/sagikazarmark/dioxus-daisyui-components.git",
-      "rev": "706c7a0916b7a6450cd90c059a7395a47672ddbc"
+      "rev": "672006923a0ac974610a74ceeaac5ba9471ee304"
     },
     {
       "name": "button",
       "git": "https://github.com/sagikazarmark/dioxus-daisyui-components.git",
-      "rev": "706c7a0916b7a6450cd90c059a7395a47672ddbc"
+      "rev": "672006923a0ac974610a74ceeaac5ba9471ee304"
     }
   ],
   "cargoDependencies": [

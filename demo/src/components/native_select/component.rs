@@ -4,7 +4,7 @@ use dioxus_field::{
     merge_attributes, use_binding, use_field_meta, use_focus_registration,
 };
 use dioxus_primitives::dioxus_attributes::attributes;
-use std::rc::Rc;
+use std::{cell::Cell, rc::Rc};
 
 use crate::components::field::{
     Field, FieldAppearance, FieldDescription, FieldDescriptionAppearance, FieldError,
@@ -265,7 +265,10 @@ pub fn NativeSelect<T: Clone + PartialEq + 'static>(
     let select_value = selected_index
         .map(|index| emitted[index].clone())
         .unwrap_or_default();
-    let mut focus_exit_reported = use_signal(|| false);
+    // With appearance: base-select, focus can move between the select and
+    // its options. A focusin inside the same control cancels the pending exit.
+    let generation = use_hook(|| Rc::new(Cell::new(0_u64)));
+    let entering = generation.clone();
     let mut control: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
     let focus_control = use_callback(move |()| {
         if let Some(control) = control() {
@@ -289,13 +292,19 @@ pub fn NativeSelect<T: Clone + PartialEq + 'static>(
     let parse_options = options.clone();
     let change_binding = binding.clone();
     let commit_binding = binding.clone();
-    let focus_exit_binding = binding;
+    let refresh = dioxus::dioxus_core::schedule_update();
+    let exit = use_callback(move |()| {
+        binding.focus_exit();
+        if let Some(handler) = on_focus_exit {
+            handler.call(());
+        }
+    });
 
     rsx! {
         select {
             value: select_value,
             onmounted: move |event: MountedEvent| control.set(Some(event.data())),
-            onfocusin: move |_| focus_exit_reported.set(false),
+            onfocusin: move |_| entering.set(entering.get().wrapping_add(1)),
             oninput: move |event| {
                 // The placeholder's empty string and any unknown value parse to
                 // nothing: a `None` write never arrives from the control.
@@ -321,16 +330,21 @@ pub fn NativeSelect<T: Clone + PartialEq + 'static>(
                 if let Some(handler) = &on_commit {
                     handler.call(());
                 }
+                // A declined pick need not notify any readers. Reapply the
+                // resolved value through Dioxus's volatile select.value.
+                refresh();
             },
             onfocusout: move |_| {
-                if focus_exit_reported() {
-                    return;
-                }
-                focus_exit_reported.set(true);
-                focus_exit_binding.focus_exit();
-                if let Some(handler) = &on_focus_exit {
-                    handler.call(());
-                }
+                let generation = generation.clone();
+                let ticket = generation.get().wrapping_add(1);
+                generation.set(ticket);
+                spawn(async move {
+                    let mut next = document::eval("setTimeout(() => dioxus.send(true), 0);");
+                    let _: Result<bool, _> = next.recv().await;
+                    if generation.get() == ticket {
+                        exit.call(());
+                    }
+                });
             },
             ..merged,
             if let Some(placeholder) = placeholder {
