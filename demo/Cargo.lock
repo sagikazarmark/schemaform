@@ -5151,7 +5151,7 @@ dependencies = [
 
 [[package]]
 name = "schemaform"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "jsonptr",
  "jsonschema",
@@ -5165,7 +5165,7 @@ dependencies = [
 
 [[package]]
 name = "schemaform-dioxus"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "dioxus",
  "dioxus-core",
