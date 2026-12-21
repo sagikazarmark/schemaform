@@ -15,7 +15,7 @@ use schemaform::{
     ExternalFinding, ExternalFindingBatch, Form, FormBuildError, FormDefinition, InstanceIdentity,
     ItemIdentity, JsonPointer, StateRevision, SubmissionPreparation, Transition, ValidationFinding,
     definition::SemanticKind,
-    form::{AllowedOperations, ParseBlockerKind, ScalarValueState},
+    form::{AllowedOperations, ParseBlockerKind, ScalarValueState, ValidationOutcome},
 };
 use serde_json::Value;
 
@@ -512,8 +512,8 @@ fn use_form_created_by(
 
 /// Cloneable form-wide reactive reader that returns owned projection snapshots.
 ///
-/// A successful [`FormReader::read`] subscribes the calling Dioxus scope to any published form
-/// transition. No core borrow escapes a reader method.
+/// [`FormReader::read`] and [`FormReader::snapshot`] subscribe the calling Dioxus scope to any
+/// published form transition. No core borrow escapes a reader method.
 #[derive(Clone)]
 pub struct FormReader {
     handle: FormHandle,
@@ -544,6 +544,54 @@ impl FormReader {
         })
     }
 
+    /// Reactively reads canonical data, blocked edits and validation under one form borrow.
+    ///
+    /// Unlike submission, this leaves edit buffers, finding visibility and submission state
+    /// alone. It clones the JSON and retained validation findings; prefer [`Self::read`] for
+    /// presentation alone. Re-entry during a mutation returns [`HandleError::BorrowConflict`].
+    pub fn snapshot(&self) -> Result<FormSnapshot, HandleError> {
+        self.handle.ensure_live()?;
+        self.handle.observe_form();
+        let form = self
+            .handle
+            .inner
+            .form
+            .try_borrow()
+            .map_err(|_| HandleError::BorrowConflict)?;
+        let view = form.view();
+        let mut blocked_edits = Vec::new();
+        let mut has_blocking_findings = false;
+        for finding in view.blocking_findings() {
+            has_blocking_findings = true;
+            if let schemaform::FindingView::Parse { target, kind } = finding {
+                let node = form
+                    .node(target)
+                    .expect("a parse blocker targets a live control");
+                blocked_edits.push(BlockedEdit {
+                    target,
+                    binding: node
+                        .binding()
+                        .expect("a control has a binding")
+                        .pointer()
+                        .clone(),
+                    text: node
+                        .edit_buffer()
+                        .expect("a parse blocker retains its edit")
+                        .to_owned(),
+                    kind,
+                });
+            }
+        }
+        Ok(FormSnapshot {
+            data_revision: view.data_revision(),
+            state_revision: view.state_revision(),
+            form_data: form.form_data().clone(),
+            blocked_edits,
+            validation_outcome: view.validation_outcome().into_owned(),
+            has_blocking_findings,
+        })
+    }
+
     /// Clones the canonical form data without registering a reactive subscription.
     ///
     /// Re-entry while the form is borrowed returns [`HandleError::BorrowConflict`].
@@ -556,6 +604,40 @@ impl FormReader {
             .map(|form| form.form_data().clone())
             .map_err(|_| HandleError::BorrowConflict)
     }
+}
+
+/// Owned live state for previews and other consumers of [`FormReader::snapshot`].
+/// This is not a validated submission.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct FormSnapshot {
+    /// Revision of canonical form data.
+    pub data_revision: DataRevision,
+    /// Revision of all observable state, including edits that did not change the data.
+    pub state_revision: StateRevision,
+    /// Canonical JSON, excluding unparseable edit buffers.
+    pub form_data: Value,
+    /// Edits that cannot currently become canonical data, in form-tree order.
+    pub blocked_edits: Vec<BlockedEdit>,
+    /// Schema validation of `form_data`, independent of finding visibility.
+    pub validation_outcome: ValidationOutcome,
+    /// Whether any parse, validation, capability or external finding blocks submission,
+    /// including hidden findings and indeterminate validation.
+    pub has_blocking_findings: bool,
+}
+
+/// A blocked edit at its current location, separate from the last canonical value.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct BlockedEdit {
+    /// Stable control identity, retained when an array item moves.
+    pub target: InstanceIdentity,
+    /// Absolute JSON pointer at the captured revision.
+    pub binding: JsonPointer,
+    /// Exact text of the retained edit buffer.
+    pub text: String,
+    /// Why the edit cannot become canonical data.
+    pub kind: ParseBlockerKind,
 }
 
 /// Cloneable reader and action authority for one form-tree node identity.
@@ -694,7 +776,7 @@ impl NodeReader {
         }))
     }
 
-    /// Returns the approved scalar-control actions scoped to this node.
+    /// Returns the control and presence actions scoped to this node.
     ///
     /// The core still validates whether each operation is allowed for the target.
     pub fn actions(&self) -> ControlActions {
@@ -914,7 +996,7 @@ pub struct NodeProjection {
     pub write_only: bool,
     /// Whether the bound value is required by its parent shape.
     pub required: bool,
-    /// Whether the bound scalar accepts JSON null independently of being required.
+    /// Whether the bound scalar or fixed-object property accepts JSON null.
     pub nullable: bool,
     /// Exact in-progress textual edit, if one exists.
     pub edit_buffer: Option<String>,
@@ -1052,7 +1134,7 @@ impl ControlActions {
         self.handle.set_value(self.target, value)
     }
 
-    /// Sets an applicable nullable scalar target to JSON null.
+    /// Sets a nullable scalar or fixed-object property to JSON null.
     pub fn set_null(&self) -> Result<Transition, HandleError> {
         self.handle.set_null(self.target)
     }
@@ -1067,8 +1149,7 @@ impl ControlActions {
         self.handle.replace_value(self.target, value)
     }
 
-    /// Materializes an absent optional target or repairs a required missing container from its
-    /// definition seed.
+    /// Materializes a missing container or a nullable object currently set to null from its seed.
     pub fn materialize(&self) -> Result<Transition, HandleError> {
         self.handle.materialize(self.target)
     }
@@ -1353,6 +1434,10 @@ mod tests {
 
         let borrow = handle.inner.form.borrow_mut();
         assert!(matches!(
+            reader.snapshot(),
+            Err(HandleError::BorrowConflict)
+        ));
+        assert!(matches!(
             name_actions.input_text("blocked by live borrow"),
             Err(HandleError::BorrowConflict)
         ));
@@ -1372,6 +1457,7 @@ mod tests {
 
         assert_disposed!(handle.node(name_identity));
         assert_disposed!(reader.read());
+        assert_disposed!(reader.snapshot());
         assert_disposed!(reader.form_data());
         assert_disposed!(name.read());
         assert_disposed!(handle.prepare_submission());
@@ -1416,6 +1502,101 @@ mod tests {
         assert_eq!(form.form_data(), &baseline_data);
         assert_eq!(form.view().data_revision(), baseline_data_revision);
         assert_eq!(form.view().state_revision(), baseline_state_revision);
+    }
+
+    #[test]
+    fn snapshot_memo_tracks_blocked_edits_moves_and_hidden_findings_without_submitting() {
+        let dom = VirtualDom::new(empty_app);
+        dom.in_scope(ScopeId::ROOT, || {
+            let definition = FormDefinition::compile(json!({
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object", "additionalProperties": false,
+                "properties": {"samples": {"type":"array", "items":{"type":"number", "minimum":0}}}
+            }))
+            .unwrap();
+            let form = use_form(definition, json!({"samples":[5,8]})).unwrap();
+            let reader = form.reader();
+            let preview = dioxus::prelude::use_memo(move || reader.snapshot().unwrap());
+            let samples = form
+                .node(identity_with_binding(&form, "/samples"))
+                .unwrap()
+                .unwrap();
+            let first = samples.read().unwrap().unwrap().collection_items[0];
+            let row = form.node(first.identity).unwrap().unwrap();
+            let initial = preview();
+            assert!(!initial.has_blocking_findings);
+            row.actions().input_text("5.").unwrap();
+            let incomplete = preview();
+            assert_eq!(incomplete.data_revision, initial.data_revision);
+            assert_ne!(incomplete.state_revision, initial.state_revision);
+            assert_eq!(incomplete.form_data, json!({"samples":[5,8]}));
+            assert_eq!(incomplete.validation_outcome, ValidationOutcome::Valid);
+            assert!(incomplete.has_blocking_findings);
+            assert_eq!(incomplete.blocked_edits.len(), 1);
+            let edit = &incomplete.blocked_edits[0];
+            assert_eq!(edit.target, first.identity);
+            assert_eq!(edit.binding.as_str(), "/samples/0");
+            assert_eq!(edit.text, "5.");
+            assert_eq!(edit.kind, ParseBlockerKind::InvalidNumber);
+
+            samples.collection_actions().move_down(first.item).unwrap();
+            let moved = preview();
+            assert_eq!(moved.form_data, json!({"samples":[8,5]}));
+            assert_eq!(moved.blocked_edits[0].target, edit.target);
+            assert_eq!(moved.blocked_edits[0].binding.as_str(), "/samples/1");
+            assert_eq!(moved.blocked_edits[0].text, edit.text);
+            row.actions().input_text("5.25").unwrap();
+            let repaired = preview();
+            assert_eq!(repaired.form_data, json!({"samples":[8,5.25]}));
+            assert!(repaired.blocked_edits.is_empty());
+            assert!(!repaired.has_blocking_findings);
+            assert_eq!(
+                row.read().unwrap().unwrap().edit_buffer.as_deref(),
+                Some("5.25")
+            );
+
+            row.actions().input_text("-1").unwrap();
+            let invalid = preview();
+            assert_eq!(invalid.form_data, json!({"samples":[8,-1]}));
+            assert!(invalid.blocked_edits.is_empty() && invalid.has_blocking_findings);
+            assert!(matches!(invalid.validation_outcome,
+                ValidationOutcome::Invalid { findings, truncated: false }
+                    if findings.len() == 1 && findings[0].code() == "minimum"));
+            let visible = form.reader().read().unwrap();
+            assert!(!visible.submission_attempted && visible.findings.is_empty());
+            assert_eq!(visible.state_revision, invalid.state_revision);
+            row.actions().blur().unwrap();
+            assert_eq!(form.reader().read().unwrap().findings.len(), 1);
+            assert_ne!(preview().state_revision, invalid.state_revision);
+            row.actions().input_text("-").unwrap();
+            assert!(!preview().blocked_edits.is_empty());
+            form.reset().unwrap();
+            let reset = preview();
+            assert_eq!(reset.form_data, initial.form_data);
+            assert!(!reset.has_blocking_findings && reset.blocked_edits.is_empty());
+
+            let location = JsonPointer::parse("/samples/0").unwrap();
+            for (finding, blocks) in [
+                (
+                    ExternalFinding::blocking("server", location.clone(), json!({})),
+                    true,
+                ),
+                (
+                    ExternalFinding::advisory("server", location, json!({})),
+                    false,
+                ),
+            ] {
+                form.apply_external_findings(ExternalFindingBatch::new(
+                    "remote",
+                    reset.data_revision,
+                    [finding],
+                ))
+                .unwrap();
+                assert!(form.reader().read().unwrap().findings.is_empty());
+                assert_eq!(preview().has_blocking_findings, blocks);
+                assert_eq!(preview().validation_outcome, ValidationOutcome::Valid);
+            }
+        });
     }
 
     #[test]

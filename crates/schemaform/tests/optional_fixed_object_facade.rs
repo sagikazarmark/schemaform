@@ -171,6 +171,136 @@ fn optional_fixed_object_materializes_repairs_removes_and_submits_explicitly() {
 }
 
 #[test]
+fn nullable_fixed_object_round_trips_absent_null_empty_and_populated_states() {
+    let mut schema = json!({
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object", "additionalProperties": false,
+        "properties": {"options": {
+            "type": ["object", "null"], "additionalProperties": false,
+            "properties": {"n": {"type": "number"}}
+        }}
+    });
+    let definition = FormDefinition::compile(schema.clone()).unwrap();
+    for seed in [
+        json!({}),
+        json!({"options":null}),
+        json!({"options":{}}),
+        json!({"options":{"n":3}}),
+    ] {
+        let mut form = definition.create_form(seed.clone()).unwrap();
+        let options = node_with_binding(&form, "/options");
+        let n = node_with_binding(&form, "/options/n");
+        assert!(form.node(options).unwrap().definition().accepts_null());
+        assert_eq!(form.form_data(), &seed);
+        if seed.get("options").is_some() {
+            form.user().remove_value(options).unwrap();
+        }
+        assert_eq!(form.form_data(), &json!({}));
+        assert!(!form.node(n).unwrap().allowed_operations().can_input_text());
+        form.user().set_null(options).unwrap();
+        assert_eq!(form.form_data(), &json!({"options":null}));
+        let operations = form.node(options).unwrap().allowed_operations();
+        assert!(operations.can_materialize() && operations.can_remove_value());
+        assert!(!operations.can_replace_value() && !operations.can_set_null());
+        assert_eq!(
+            form.user().input_text(n, "2"),
+            Err(UserOperationError::OperationNotAllowed)
+        );
+        form.user().materialize(options).unwrap();
+        assert_eq!(form.form_data(), &json!({"options":{}}));
+        form.user().input_text(n, "7").unwrap();
+        assert_eq!(form.form_data(), &json!({"options":{"n":7}}));
+        form.user().input_text(n, "7.").unwrap();
+        let transition = form.user().set_null(options).unwrap();
+        assert!(transition.changed().any(|id| id == n));
+        assert_eq!(form.node(n).unwrap().edit_buffer(), None);
+        assert_eq!(form.form_data(), &json!({"options":null}));
+        assert!(matches!(
+            form.prepare_submission().outcome(),
+            SubmissionOutcome::Ready(_)
+        ));
+
+        form.reset();
+        assert_eq!(form.form_data(), &seed);
+        let SubmissionOutcome::Ready(snapshot) = form.prepare_submission().into_parts().1 else {
+            panic!("each nullable object state should submit");
+        };
+        let json = serde_json::to_string(snapshot.form_data()).unwrap();
+        let reloaded = definition
+            .create_form(serde_json::from_str(&json).unwrap())
+            .unwrap();
+        assert_eq!(reloaded.form_data(), &seed);
+    }
+
+    let mut invalid = definition
+        .create_form(json!({"options":{"n":"wrong"}}))
+        .unwrap();
+    assert!(matches!(
+        invalid.prepare_submission().outcome(),
+        SubmissionOutcome::Blocked(_)
+    ));
+    schema["properties"]["options"]["type"] = json!("object");
+    let mut ordinary = FormDefinition::compile(schema.clone())
+        .unwrap()
+        .create_form(json!({"options":null}))
+        .unwrap();
+    let options = node_with_binding(&ordinary, "/options");
+    assert!(matches!(
+        ordinary.prepare_submission().outcome(),
+        SubmissionOutcome::Blocked(_)
+    ));
+    ordinary.user().replace_value(options, json!({})).unwrap();
+    assert_eq!(
+        ordinary.user().set_null(options),
+        Err(UserOperationError::OperationNotAllowed)
+    );
+    schema["type"] = json!(["object", "null"]);
+    assert!(FormDefinition::compile(schema).is_err());
+}
+
+#[test]
+fn nulling_a_required_object_retires_array_items_and_keeps_nested_properties_inactive() {
+    let definition = FormDefinition::compile(json!({
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object", "required": ["settings"],
+        "properties": {"settings": {
+            "type": ["null", "object"],
+            "properties": {
+                "nested": {"type": ["object", "null"], "properties": {}},
+                "rows": {"type": "array", "items": {"type": "number"}}
+            }
+        }}
+    }))
+    .unwrap();
+    let mut form = definition
+        .create_form(json!({"settings":{"rows":[3]}}))
+        .unwrap();
+    let settings = node_with_binding(&form, "/settings");
+    let nested = node_with_binding(&form, "/settings/nested");
+    let row = node_with_binding(&form, "/settings/rows/0");
+    form.user().input_text(row, "3.").unwrap();
+    let transition = form.user().set_null(settings).unwrap();
+    assert!(transition.removed().any(|id| id == row));
+    assert!(
+        !form
+            .node(settings)
+            .unwrap()
+            .allowed_operations()
+            .can_remove_value()
+    );
+    assert_eq!(
+        form.user().set_null(nested),
+        Err(UserOperationError::OperationNotAllowed)
+    );
+    assert!(matches!(
+        form.prepare_submission().outcome(),
+        SubmissionOutcome::Ready(_)
+    ));
+    form.reset();
+    assert_eq!(form.node(row).unwrap().current_data(), Some(&json!(3)));
+}
+
+#[test]
 fn object_creation_seed_requires_one_semantically_unique_object_default() {
     let cases = [
         (

@@ -242,7 +242,8 @@ pub struct NodePresentation {
     /// Scalar controls offer set, set null, remove value, and replace: set only while the
     /// value is missing or null and a creation seed exists; replace only while the core
     /// allows replacement and a seed exists; set null and remove value exactly when the core
-    /// allows them. Homogeneous arrays offer materialize, replace, and remove value under the
+    /// allows them. Fixed objects offer materialize, set null, replace, and remove value.
+    /// Homogeneous arrays offer materialize, replace, and remove value under the
     /// same seed rules; invoking one of them also announces the change and focuses the
     /// array's primary element. Renderers place these affordances; they do not reconstruct
     /// the rules. The list is empty for every other node kind.
@@ -355,6 +356,21 @@ impl NodePresentation {
         }
     }
 
+    fn present_container_presence(&self) -> Element {
+        let incompatible_value = self.incompatible_value.clone();
+        let presence = self.presence.clone();
+        dioxus::prelude::rsx! {
+            div { class: "schemaform-presence-actions",
+                if let Some(value) = incompatible_value {
+                    output { "data-incompatible-value": "", "{value}" }
+                }
+                for affordance in presence {
+                    {affordance.present()}
+                }
+            }
+        }
+    }
+
     /// The bound form this presentation localizes and renders findings through.
     pub(crate) fn form(&self) -> &BoundForm {
         &self.form
@@ -373,7 +389,7 @@ pub struct Help {
 
 /// The operation an [`Affordance`] performs when invoked.
 ///
-/// Presence operations on scalar controls and homogeneous arrays, item operations on
+/// Presence operations on scalar controls and containers, item operations on
 /// homogeneous arrays, and the form's submit are produced today. The enum grows as further
 /// renderer seams hand out affordances, so matches need a wildcard arm.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -387,7 +403,7 @@ pub enum AffordanceKind {
     RemoveValue,
     /// Replaces a value the control cannot edit with its creation seed.
     Replace,
-    /// Materializes a missing container from its creation seed.
+    /// Materializes a missing container or a null object from its creation seed.
     Materialize,
     /// Appends one seeded item to a collection.
     Append,
@@ -688,6 +704,55 @@ impl ShellRenderer for BuiltinShell {
     }
 }
 
+/// Host-supplied layout for a fixed-object group, selected at bind time.
+///
+/// The renderer must place [`FixedObjectContext::children`] and give the group a focusable
+/// root with [`NodePresentation::element_id`] for summary navigation. Like [`ShellRenderer`],
+/// this runs during rendering; use a child component for hooks.
+pub trait FixedObjectRenderer: 'static {
+    /// Renders the group around the adapter-owned children.
+    fn fixed_object(&self, context: FixedObjectContext) -> Element;
+}
+
+/// Localized presentation and pre-keyed children of one fixed object.
+#[derive(Clone, PartialEq)]
+#[non_exhaustive]
+pub struct FixedObjectContext {
+    /// The group's label, help, findings and currently authorized presence affordances.
+    pub presentation: NodePresentation,
+    /// Child controls and layouts in definition order. Place this element once.
+    pub children: Element,
+}
+
+/// The default fixed-object fieldset, with a legend, presence buttons and local findings.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct BuiltinFixedObject;
+
+impl FixedObjectRenderer for BuiltinFixedObject {
+    fn fixed_object(&self, context: FixedObjectContext) -> Element {
+        let presentation = context.presentation;
+        let described_by = presentation.described_by();
+        let help = presentation.present_help();
+        let presence = presentation.present_container_presence();
+        let findings = presentation.present_findings();
+        dioxus::prelude::rsx! {
+            fieldset {
+                id: presentation.element_id.clone(),
+                class: "schemaform-group schemaform-fixed-object",
+                "data-schemaform-fixed-object": "",
+                "aria-invalid": presentation.invalid,
+                "aria-describedby": described_by,
+                tabindex: "-1",
+                legend { "{presentation.label}" }
+                {help}
+                {presence}
+                {context.children}
+                {findings}
+            }
+        }
+    }
+}
+
 /// Host-supplied presentation for one homogeneous array: the chrome around its items, each
 /// item's chrome, the append and item affordances, and the empty state.
 ///
@@ -844,8 +909,7 @@ impl CollectionRenderer for BuiltinCollection {
         let described_by = presentation.described_by();
         let help = presentation.present_help();
         let findings = presentation.present_findings();
-        let presence = presentation.presence.clone();
-        let incompatible_value = presentation.incompatible_value.clone();
+        let presence = presentation.present_container_presence();
         dioxus::prelude::rsx! {
             fieldset {
                 id: presentation.element_id.clone(),
@@ -856,14 +920,7 @@ impl CollectionRenderer for BuiltinCollection {
                 tabindex: "-1",
                 legend { "{presentation.label}" }
                 {help}
-                div { class: "schemaform-presence-actions",
-                    if let Some(value) = incompatible_value {
-                        output { "data-incompatible-value": "", "{value}" }
-                    }
-                    for affordance in presence {
-                        {affordance.present()}
-                    }
-                }
+                {presence}
                 {context.items}
                 if let Some(append) = context.append {
                     {append.present()}
@@ -909,6 +966,7 @@ impl CollectionRenderer for BuiltinCollection {
 #[derive(Clone)]
 pub struct StructureRenderers {
     shell: Arc<dyn ShellRenderer>,
+    fixed_object: Arc<dyn FixedObjectRenderer>,
     collection: Arc<dyn CollectionRenderer>,
 }
 
@@ -917,6 +975,7 @@ impl Default for StructureRenderers {
     fn default() -> Self {
         Self {
             shell: Arc::new(BuiltinShell),
+            fixed_object: Arc::new(BuiltinFixedObject),
             collection: Arc::new(BuiltinCollection),
         }
     }
@@ -929,6 +988,12 @@ impl StructureRenderers {
         self
     }
 
+    /// Replaces the fixed-object group renderer.
+    pub fn with_fixed_object(mut self, renderer: impl FixedObjectRenderer) -> Self {
+        self.fixed_object = Arc::new(renderer);
+        self
+    }
+
     /// Replaces the collection renderer.
     pub fn with_collection(mut self, renderer: impl CollectionRenderer) -> Self {
         self.collection = Arc::new(renderer);
@@ -938,6 +1003,10 @@ impl StructureRenderers {
     /// Renders the form shell through the configured [`ShellRenderer`].
     pub(crate) fn render_shell(&self, context: ShellContext) -> Element {
         self.shell.shell(context)
+    }
+
+    pub(crate) fn render_fixed_object(&self, context: FixedObjectContext) -> Element {
+        self.fixed_object.fixed_object(context)
     }
 
     /// Renders one homogeneous array through the configured [`CollectionRenderer`].
