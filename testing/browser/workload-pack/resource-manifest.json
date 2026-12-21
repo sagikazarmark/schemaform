@@ -2,7 +2,7 @@
   "version": 1,
   "runner": "schemaform-perf-v1",
   "browser": "chromium",
-  "runner_manifest_sha256": "8ea01cc5e773985255829a704e7634b687e1231928c7a6b4909735af230f7549",
+  "runner_manifest_sha256": "7dac0d8585bf88cac0f932c9adba852a94cbb3f144c02c4ee0247065890d7a45",
   "workload_manifest_sha256": "a0c95633fc51ecf62e62040346704635b8c9d80e566662d4d22fc3af50771c3a",
   "memory_protocol": {
     "scenario": "A100x5-authored-64-finding",

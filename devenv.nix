@@ -70,8 +70,6 @@
   worker-build = {
     enable = true;
 
-    # The static demo has no `worker` crate to infer the workers-rs version from.
-    version = "0.9.0";
     cargoLock = ./demo/Cargo.lock;
   };
 
