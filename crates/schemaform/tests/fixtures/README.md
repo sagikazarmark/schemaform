@@ -12,6 +12,15 @@ The integration test asserts the pinned revision and exact file, group, and case
 Suite file identifiers are stored as relative filenames so generated fixtures do not depend on the checkout location.
 The bundle is generated with arbitrary-precision `serde_json`, not a JavaScript JSON parser, so official numeric literals remain exact.
 
+With a clean JSON Schema Test Suite checkout at the pinned revision,
+regenerate the bundle from the Schemaform repository root:
+
+```bash
+cargo run --locked -p schemaform --example bundle_official_suite -- \
+  /path/to/JSON-Schema-Test-Suite \
+  crates/schemaform/tests/fixtures/draft202012-official-suite.json
+```
+
 ## UI schema v1 fixtures
 
 `ui-schema-v1/complete.json` is the canonical accepted stable-wire fixture. It
@@ -23,14 +32,6 @@ extension consistency. Change these fixtures, the meta-schema, typed builders,
 serializers, support profile, and compatibility documentation together whenever
 the stable contract changes; a semantic or core-vocabulary change requires a
 new integer wire major.
-
-From a clean JSON Schema Test Suite checkout at the pinned revision, regenerate it with:
-
-```sh
-cargo run --locked -p schemaform --example bundle_official_suite -- \
-  /path/to/JSON-Schema-Test-Suite \
-  crates/schemaform/tests/fixtures/draft202012-official-suite.json
-```
 
 ## Host wire recipe
 
