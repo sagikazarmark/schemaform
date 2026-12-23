@@ -22,7 +22,7 @@ test:
 
 # The runner instruments the whole test binary in memory: with less than about 4 GiB free, set
 # CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_DEV_DEBUG=0 (only panic backtraces lose line numbers).
-# NO_HEADLESS=1 serves the suite for the interaction matrix instead (see the README).
+# NO_HEADLESS=1 serves the suite for the interaction matrix instead (see testing/README.md).
 [doc("Run the browser suite in Firefox (wasm-bindgen-test-runner, geckodriver).")]
 [env("RUSTFLAGS", "--cfg schemaform_test_validation_faults")]
 test-browser:

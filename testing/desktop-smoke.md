@@ -26,7 +26,7 @@ What it does not cover, plainly:
 From `demo/`, with the CSS built and the pinned `dx` installed as the demo
 README describes:
 
-```console
+```bash
 dx serve --platform desktop
 ```
 

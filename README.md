@@ -1,371 +1,208 @@
 # Schemaform
 
-[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/sagikazarmark/schemaform/badge?style=flat-square)](https://securityscorecards.dev/viewer/?uri=github.com/sagikazarmark/schemaform)
+[![CI](https://img.shields.io/github/actions/workflow/status/sagikazarmark/schemaform/ci.yaml?style=flat-square&label=CI)](https://github.com/sagikazarmark/schemaform/actions/workflows/ci.yaml)
+[![OpenSSF Scorecard](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.scorecard.dev%2Fprojects%2Fgithub.com%2Fsagikazarmark%2Fschemaform%2F&query=%24.score&label=OpenSSF%20Scorecard&style=flat-square)](https://securityscorecards.dev/viewer/?uri=github.com/sagikazarmark/schemaform/)
 [![crates.io](https://img.shields.io/crates/v/schemaform?style=flat-square)](https://crates.io/crates/schemaform)
 [![docs.rs](https://img.shields.io/docsrs/schemaform?style=flat-square)](https://docs.rs/schemaform)
+[![Rust version](https://img.shields.io/crates/msrv/schemaform?style=flat-square)](https://crates.io/crates/schemaform)
 
-**Runtime JSON Schema forms for [Dioxus](https://dioxuslabs.com): a
-framework-neutral form engine plus an accessible browser adapter.**
+**Turn trusted JSON Schema into editable forms at runtime, in plain Rust or [Dioxus](https://dioxuslabs.com).**
 
-Schemaform builds forms whose structure is discovered at runtime from
-application-trusted JSON Schema Draft 2020-12 documents. The repository contains
-two packages: the Dioxus-free `schemaform` core and the client-side
-`schemaform-dioxus` adapter.
+When the fields in your application depend on a schema you load at runtime,
+compile it once and reuse the definition. The core tracks edits and validates
+the data. The optional Dioxus adapter renders accessible, unstyled HTML.
 
-| Package | What it does |
-| --- | --- |
-| [`schemaform`](crates/schemaform/README.md) | Compiles a data schema into a reusable definition, owns canonical form data and edit state, validates every accepted change, and prepares immutable submission snapshots. No Dioxus dependency. |
-| [`schemaform-dioxus`](crates/schemaform-dioxus/README.md) | Renders a definition as accessible, unstyled semantic HTML in a Dioxus browser client-side-rendered application, with renderer, finding presenter, localization, and extension seams. |
+[Live demo](https://schemaform-demo.dioxus.cc/) · [Examples](demo/README.md) · [Documentation](docs/README.md) · [API reference](https://docs.rs/schemaform/0.11.0/schemaform/)
+
+[![The Schemaform playground showing a JSON schema alongside its generated profile form](docs/images/preview.png)](https://schemaform-demo.dioxus.cc/playground)
 
 ## Features
 
-- **Runtime compilation:** Draft 2020-12 data schemas compile into an immutable
-  definition tree, including local references, caller-supplied in-memory
-  resource graphs, canonical `$id` values, relative cross-resource references,
-  and named anchors. Resource retrieval is denied.
-- **Scalar controls:** strings, arbitrary-precision numbers and integers,
-  booleans, finite choices, nullable scalars, null-only values, and constants.
-  Missing, null, empty, compatible, and incompatible states are preserved and
-  repaired through explicit operations rather than render-time mutation.
-- **Fixed objects:** nested objects, optional and nullable properties with
-  explicit presence actions, open objects that preserve and validate undeclared
-  members, and compatible `allOf` branches that contribute controls,
-  requiredness, constraints, and provenance without merging schema documents.
-- **Homogeneous arrays:** opaque per-item identity, including for duplicate
-  values, with identity-targeted append, insert-before, remove, and move
-  operations. Row state, findings, focus, and DOM identity follow the logical
-  item when indices shift.
-- **Validation and findings:** structured findings carry stable keyword codes,
-  instance and schema locations, and code-specific parameters. Host-supplied
-  external findings are replaced by source at an exact data revision under
-  finite count and byte limits. Submission returns either every structured
-  blocker or one immutable data/revision/fingerprint snapshot.
-- **Annotations:** `title` and `description` become accessible label and help
-  text; `readOnly` removes user mutation authority including for descendants;
-  `writeOnly` keeps canonical values out of the DOM while offering explicit
-  replacement. Defaults apply only when a user explicitly creates or repairs a
-  value.
-- **Optional UI schema:** stable version 1 of the complete vocabulary — all
-  seven elements, explicit generation, inline item templates, element IDs,
-  localizable text and item labels, exact widgets, finding presenters, and
-  exact-URI extensions.
-- **Explicit capability boundaries:** unsupported editing semantics produce
-  located, typed capability findings instead of being guessed or silently
-  omitted. Strict compilation blocks; lenient analysis renders the region
-  without weakening validation or submission gates.
+- 🧩 **Reusable definitions** — Resolve Draft 2020-12 references and named anchors from resources you supply in memory.
+- ✍️ **Precise edits** — Keep unfinished input separate from JSON and distinguish missing, null, empty and incompatible values.
+- 🔢 **Exact numbers** — Preserve integer and decimal literals through editing and validation.
+- 📋 **Stable rows** — Insert, move and remove array items without losing focus or mixing up duplicate values.
+- 🔎 **Structured findings** — Locate validation failures and attach server feedback to the exact data revision it describes.
+- 📤 **Two submission paths** — Require a validated snapshot or save a draft with its outstanding findings.
+- 🎨 **Custom presentation** — Arrange controls with a UI schema, translate messages or plug in your own Dioxus widgets.
 
-## Status
+## Crates
 
-Both packages are published on crates.io and share one version; see the
-[GitHub releases](https://github.com/sagikazarmark/schemaform/releases) for
-what changed in each release. Browser latency and runtime-memory calibration
-remain future work, and no release makes a quantitative claim for either.
+| Crate | Description | Version | Documentation |
+|---|---|---|---|
+| [`schemaform`](crates/schemaform/README.md) | Compile schemas, edit data and prepare submissions without a UI framework | [![crates.io](https://img.shields.io/crates/v/schemaform?style=flat-square)](https://crates.io/crates/schemaform) | [![docs.rs](https://img.shields.io/docsrs/schemaform?style=flat-square)](https://docs.rs/schemaform) |
+| [`schemaform-dioxus`](crates/schemaform-dioxus/README.md) | Render a compiled form in a client-side Dioxus app | [![crates.io](https://img.shields.io/crates/v/schemaform-dioxus?style=flat-square)](https://crates.io/crates/schemaform-dioxus) | [![docs.rs](https://img.shields.io/docsrs/schemaform-dioxus?style=flat-square)](https://docs.rs/schemaform-dioxus) |
 
-Browser CSR is the tested platform. A desktop WebView runs the same adapter
-code path, and the evidence for it is the manual
-[desktop smoke checklist](testing/desktop-smoke.md): a person runs the demo as
-a desktop application and records, per WebView and dated, whether focus and
-resynchronisation reach the WebView. Nothing automated drives a WebView, and the
-desktop binary has no artifact-size gate.
+## Quick start
 
-## Quick Start
+Use an [application-trusted schema](#security-considerations). Either crate
+changes how `serde_json` decodes some [float fields](#numeric-decoding)
+throughout your build. In a Rust binary project, add the core for this
+checkout's `0.11` release line:
 
-Compile a trusted data schema, edit through the core engine, and prepare a
-submission snapshot:
+```bash
+cargo add schemaform@0.11 serde_json@1
+```
+
+In `src/main.rs`, edit one required field and print the validated data:
 
 ```rust
 use schemaform::{FormDefinition, SubmissionOutcome};
 use serde_json::json;
 
-let definition = FormDefinition::compile(json!({
-    "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "type": "object",
-    "additionalProperties": false,
-    "required": ["name"],
-    "properties": {
-        "name": { "type": "string", "title": "Name", "minLength": 1 }
-    }
-}))?;
-
-let mut form = definition.create_form(json!({ "name": "Ada" }))?;
-let name = form
-    .node(form.view().root())
-    .and_then(|root| root.children().next())
-    .expect("the generated name control should exist");
-
-form.user().input_text(name, "Grace")?;
-
-let (_transition, outcome) = form.prepare_submission().into_parts();
-match outcome {
-    SubmissionOutcome::Ready(snapshot) => {
-        assert_eq!(snapshot.form_data(), &json!({ "name": "Grace" }));
-    }
-    SubmissionOutcome::Blocked(blockers) => {
-        eprintln!("blocked by {} finding(s)", blockers.iter().count());
-    }
-}
-# Ok::<(), Box<dyn std::error::Error>>(())
-```
-
-Render the same definition in a Dioxus browser application:
-
-```rust
-use dioxus::prelude::*;
-use schemaform::FormDefinition;
-use schemaform_dioxus::{RenderConfiguration, SchemaForm, use_form};
-use serde_json::json;
-
-#[component]
-fn App() -> Element {
-    let definition = use_hook(|| FormDefinition::compile(json!({
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let definition = FormDefinition::compile(json!({
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "additionalProperties": false,
         "required": ["name"],
         "properties": {
-            "name": { "type": "string", "title": "Your name" }
+            "name": { "type": "string", "title": "Name", "minLength": 1 }
         }
-    })).expect("the trusted data schema should compile"));
-    let form = use_form(definition, json!({ "name": "Ada" }))
-        .expect("the form should be created");
-    let form_to_bind = form.clone();
-    let bound = use_hook(move || RenderConfiguration::default()
-        .bind(&form_to_bind)
-        .expect("the built-in renderer should bind"));
+    }))?;
 
-    rsx! {
-        SchemaForm {
-            form: bound,
-            on_submit: move |snapshot: schemaform::SubmissionSnapshot| {
-                println!("{}", snapshot.form_data());
-            },
-            on_error: move |error| eprintln!("form operation failed: {error}"),
+    let mut form = definition.create_form(json!({ "name": "Ada" }))?;
+    let name = form
+        .node(form.view().root())
+        .and_then(|root| root.children().next())
+        .expect("the name control should exist");
+    form.user().input_text(name, "Grace")?;
+
+    let (_, outcome) = form.prepare_submission().into_parts();
+    match outcome {
+        SubmissionOutcome::Ready(snapshot) => println!("{}", snapshot.form_data()),
+        SubmissionOutcome::Blocked(blockers) => {
+            eprintln!("blocked by {} finding(s)", blockers.iter().count());
         }
     }
+    Ok(())
 }
 ```
 
-See each package README for compiler options, error tables, custom renderers,
-and localization.
-
-## Capability Boundary
-
-The first release supports a non-null fixed-object root containing supported
-scalars, nested fixed objects, and one homogeneous array per root-to-leaf
-branch. Fixed-object array items may contain nested fixed objects but not
-arrays.
-
-Scalar controls and fixed-object properties may accept null. An optional
-nullable object preserves absence, `null`, `{}`, and populated objects as
-distinct states. Nullable arrays and nullable object items remain
-capability-blocking. Schema-valued additional properties and pattern
-properties warn when the declared projection is fixed, and block when they are
-required to determine the editable members.
-
-Ordinary open fixed objects (omitted `additionalProperties` or `true`) report an
-informational capability finding for hosts. The default adapter omits it from
-reader-facing presentation; undeclared members are preserved and validated.
-
-Homogeneous array composition and collection actions stay adapter-owned, so the
-Dioxus adapter rejects array-level widget requests during render binding while
-still preflighting inline item templates. Eligible item controls may use custom
-renderers. This adapter boundary does not change the stable UI-schema v1 wire
-format or headless compilation semantics.
-
-Data schemas must be application-trusted. The core meta-validates schemas,
-denies implicit I/O, and applies finite structural limits, but does not contain
-hostile evaluator workloads.
-
-Depending on either package enables `serde_json/arbitrary_precision` for every
-`serde_json` user in the build; the exact number model requires it and neither
-package offers a feature to turn it off. Hosts that decode their own wire
-protocol from text into tagged, untagged, or flattened types with float fields,
-or through default-on-error wrappers around them — which may then fail to decode
-or silently drop those fields — should read
-[what changes and how to guard against it](crates/schemaform/README.md#serde_jsonarbitrary_precision-is-enabled-for-the-whole-build).
-
-## UI Schema
-
-The optional UI-schema path implements stable version 1 of the complete
-vocabulary. The [v1 meta-schema](ui-schema-v1.schema.json) and its
-accepted/rejected fixtures freeze accepted JSON documents and their
-framework-neutral headless meaning independently of crate SemVer.
-
-That promise does not freeze DOM or component structure, HTML shape or
-identity, IDs, classes, data attributes, CSS, styling, breakpoints, focus or
-ARIA implementation details, or future accessibility corrections.
-
-## Demo
-
-The docs-by-example Dioxus application in [`demo/`](demo/README.md) covers
-generated controls, authored UI schemas, homogeneous arrays, and a live schema
-playground. Start the app and stylesheet watcher from the repository root:
-
-```console
-devenv up demo:serve
+```bash
+cargo run
 ```
 
-For the platform's WebView, see [Desktop](#desktop).
+You should see `{"name":"Grace"}`. Try replacing `"Grace"` with `""` to
+trigger `minLength` and block submission. To edit the name in a browser,
+follow the [Dioxus quick start](crates/schemaform-dioxus/README.md#quick-start).
 
-## Development
+## Examples
 
-Run the native workspace checks with:
+| Example | What to try | Run from the repository root |
+|---|---|---|
+| [Core](crates/schemaform/examples/quickstart.rs) | Inspect the nodes that changed after each edit | `cargo run -p schemaform --example quickstart` |
+| [Draft](crates/schemaform/examples/advisory_submission.rs) | Keep invalid data and inspect parse findings | `cargo run -p schemaform --example advisory_submission` |
+| [Dioxus gallery](demo/README.md) | Edit data and UI schemas in the playground | `devenv up demo:serve` |
 
-```console
-cargo test --locked --workspace
-```
+The [live demo](https://schemaform-demo.dioxus.cc/) also shows generated
+controls, arrays and daisyUI widgets. See [local setup](demo/README.md#run-locally)
+for prerequisites, stylesheet generation and instructions without `devenv`.
 
-The browser tracer uses `wasm-bindgen-test-runner` matching the locked
-`wasm-bindgen` version, Firefox, and geckodriver. The `devenv` shell provides
-all three. [`demo/_devenv.nix`](demo/_devenv.nix) selects `wasm-bindgen-cli`
-from the demo lockfile, so keep `wasm-bindgen` in sync across both workspaces:
+## Documentation
 
-```console
-just test-browser
-```
+| I want to… | Start here |
+|---|---|
+| Check whether a schema can be edited | [Capability boundary](#capability-boundary) |
+| Set defaults and offer multiple choices | [Editing form data](crates/schemaform/docs/forms.md) |
+| Diagnose validation failures or save drafts | [Validation and submission](crates/schemaform/docs/validation.md) |
+| Arrange fields and tabs | [UI schema](#ui-schema) |
+| Replace widgets or translate messages | [Custom controls](crates/schemaform-dioxus/docs/controls.md) · [Localization](crates/schemaform-dioxus/docs/localization.md) |
 
-which runs:
+See the [documentation index](docs/README.md) for all guides and the [glossary](CONTEXT.md) for form terminology.
 
-```console
-RUSTFLAGS="--cfg schemaform_test_validation_faults" \
-CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER="$(command -v wasm-bindgen-test-runner)" \
-GECKODRIVER="$(command -v geckodriver)" \
-cargo test --locked --target wasm32-unknown-unknown \
-  -p schemaform-dioxus --test browser_csr
-```
+## Platform support
 
-The runner instruments the whole test binary in memory; with debug info that
-binary is about 180 MiB and the runner's working set exceeds 3 GiB. On a machine
-with less than about 4 GiB free, prefix the command with
-`CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_DEV_DEBUG=0` — the suite is unchanged,
-only panic backtraces lose line numbers.
+| Platform | Support | Notes |
+|---|---|---|
+| Native Rust | Supported | Synchronous core, no Dioxus dependency |
+| Browser (WASM) | Supported | Core and client-side adapter tested in a real DOM |
+| Desktop WebView | Unverified | [Manual results](testing/desktop-smoke.md#results) cover some WebKitGTK interactions; no automated WebView run or desktop size gate |
+| Mobile WebView | Unverified | Shared adapter code path, no runtime evidence |
+| SSR and hydration | Unsupported | Mount `SchemaForm` on the client |
 
-The same public-facade corpora run natively and in browser WASM, so the
-fixed-object, array, and business-schema qualification suites can be executed
-against either target:
+Focus and rejected-write recovery are asynchronous. They need a Dioxus
+`Document` provider and, on the web, a content security policy that permits
+`'unsafe-eval'`. See the [adapter requirements](crates/schemaform-dioxus/README.md#platform-support)
+and [desktop demo instructions](demo/README.md#desktop).
 
-```console
-cargo test --locked -p schemaform \
-  --test fixed_object_profile_target --test scalar_array_facade \
-  --test fixed_object_array_facade --test deferred_shape_projection_target \
-  --test business_schema_corpus --test business_schema_product
-```
+## Compatibility
 
-All 20 attributed business-schema fixtures run through the production core
-compiler. The 15 in-profile fixtures also create forms, prepare submission, and
-mount through the default Dioxus browser adapter without custom renderers; the
-five out-of-profile fixtures have exact strict and lenient typed capability
-outcomes.
+This checkout uses `0.11.0` of both crates and declares Rust `1.92` as the
+minimum. Use matching crate versions. The adapter requires Dioxus `0.7.10`
+or a compatible `0.7` release. Badges track published versions; see
+[GitHub releases](https://github.com/sagikazarmark/schemaform/releases) for the release history.
 
-Verify the checked-in browser contracts and replay retained fuzz inputs with:
+## Capability boundary
 
-```console
-cargo run --locked -p browser-workload-pack -- check
-cargo test --locked -p schemaform-fuzz-harness
-```
+Start with a non-null fixed-object root. Use strings, booleans, numbers,
+integers, finite choices, constants, null-only values, nested fixed objects
+and at most one homogeneous array per root-to-leaf branch. Object items
+can contain nested objects but no arrays.
 
-### Desktop
+Scalars and fixed-object properties may accept null. An optional nullable
+object preserves absence, `null`, `{}` and populated objects separately.
+Nullable arrays and nullable object items block strict compilation.
 
-The desktop evidence is the [desktop smoke checklist](testing/desktop-smoke.md).
-It runs the demo as a desktop application and, per WebView (WebKitGTK,
-WKWebView, WebView2), checks by hand that focus after a blocked submission,
-summary focus-to-target through a hidden tab panel, every collection affordance,
-resynchronisation after a write the core does not keep, and one IME composition
-behave as the adapter promises. Results are recorded with a date. The `devenv`
-shell provides the Linux WebView build inputs and `xvfb-run` for a headless run;
-the checklist lists them and how to observe a WebView without a display:
+`title` and `description` supply labels and help. A `default` can seed
+creation or repair; [seeding at form creation](crates/schemaform/docs/forms.md#defaults)
+is opt-in. Open objects preserve and validate undeclared members. Unsupported editing
+produces located findings. Strict compilation rejects blockers; [lenient
+analysis](crates/schemaform/docs/validation.md#diagnose-unsupported-editing)
+exposes the affected region without weakening validation or gated submission.
 
-```console
-just demo build-assets
-just demo serve --platform desktop
-```
+### Numeric decoding
 
-Not covered: no automated WebView run exists — no CI job or Playwright project
-opens a WebView — and there is no artifact-size gate for the desktop binary.
+Both crates require `serde_json/arbitrary_precision` for the whole build.
+Neither exposes a switch to disable it. Tagged, untagged and flattened types
+with float fields, or default-on-error wrappers around them, can **fail to
+decode or silently drop** those fields. [Test your decoder and protect exact values](crates/schemaform/README.md#serde_jsonarbitrary_precision-is-enabled-for-the-whole-build).
 
-### Continuous integration and release
+## UI schema
 
-Run `just ci` in the `devenv` shell for the same checks as
-[CI](.github/workflows/ci.yaml). See the [workspace recipes](justfile) and
-[demo recipes](demo/justfile) for individual checks.
+Use an optional [UI schema](demo/src/examples/ui_schema.rs) to combine
+`control`, `auto`, `stack`, `grid`, `group`, `tabs` and `text`. Version 1
+supports explicit generation, inline item templates, element IDs, localizable
+text and item labels, exact widgets, finding presenters and exact-URI extensions.
 
-On pull requests and pushes to `main`, CI tests the demo natively and runs
-Playwright and axe against its release bundle. [Deploy](.github/workflows/deploy.yaml)
-runs independently, builds the demo, and publishes it to production on `main`
-or to a preview for same-repository pull requests opened by people.
+The [v1 meta-schema](ui-schema-v1.schema.json) and [fixtures](crates/schemaform/tests/fixtures/ui-schema-v1/)
+freeze accepted documents and their framework-neutral meaning independently
+of crate SemVer. This guarantee excludes component and DOM structure, IDs,
+classes, attributes, styling, breakpoints, focus, ARIA and accessibility fixes.
 
-The browser test suite above (`just test-browser`), the interaction matrix,
-the artifact-size gate, the evidence archive, the desktop smoke checklist, and
-the `fuzz/` targets do not run in CI; run them by hand before cutting a release.
-Releases are cut from `main` by dispatching the `Release` workflow, with an
-exact version or a patch, minor, or major bump: it bumps the shared workspace
-version with [`cargo-release`](https://github.com/crate-ci/cargo-release),
-dry-runs `cargo publish`, pushes the release commit, publishes both crates to
-crates.io, and creates the `v{version}` tag with its GitHub release.
+## Security considerations
 
-The interaction matrix runs the browser-neutral real-DOM suite in every pinned
-Chromium, Firefox, and WebKit cell at 320 and 1280 CSS pixels and 100 and 200
-percent zoom, injecting pinned `axe-core` at manifest-declared DOM checkpoints.
-Start the interactive test server:
+- Trust the data schema and its resources before evaluation. The core
+  meta-validates schemas, denies implicit I/O and enforces structural limits,
+  but does not bound hostile CPU or regex workloads.
+- `readOnly` blocks user edits, including descendant edits. `writeOnly`
+  keeps canonical values out of the built-in DOM, not out of host code,
+  validation or submissions. Treat custom renderers as trusted code.
+- Your application must authorize operations and protect secrets, storage
+  and transport. Validate submitted data again at the server boundary.
 
-```console
-RUSTFLAGS="--cfg schemaform_test_validation_faults" \
-NO_HEADLESS=1 \
-CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER="$(command -v wasm-bindgen-test-runner)" \
-cargo test --locked --target wasm32-unknown-unknown \
-  -p schemaform-dioxus --test browser_csr
-```
+## Limitations
 
-Then run and verify the matrix with the pinned Playwright image and package:
+Use a [collection renderer](crates/schemaform-dioxus/docs/structure.md#collections)
+for array rows. The adapter rejects array-level widgets at binding, but
+preflights inline item templates and allows custom item controls. A
+[multiple choice](crates/schemaform-dioxus/docs/controls.md#multiple-choice)
+is a leaf control and accepts widgets. Browser latency and runtime memory
+have no calibrated guarantees.
 
-```console
-docker run --rm --network host \
-  -e WASM_BINDGEN_TEST_URL=http://127.0.0.1:8000 \
-  -v "$PWD:/work" -w /work \
-  mcr.microsoft.com/playwright:v1.55.0-noble@sha256:b27e719ecbfef153e13fd24e8341736733bf2658b229677eb21ff57ff5d7fb29 \
-  sh -c 'npm ci --ignore-scripts && node testing/browser/scripts/run-browser-interaction-matrix.js'
-cargo run --locked -p browser-workload-pack -- \
-  verify-interactions testing/browser/artifacts/interaction-observation.json
-```
+## Related projects
 
-The production-artifact size gate is defined by the hashed
-`testing/browser/workload-pack/artifact-manifest.json` and enforces fixed caps
-of 1536 KiB total Brotli WASM, 512 KiB incremental Brotli WASM over the empty
-shell, and 64 KiB total Brotli runtime JavaScript. These byte counts require no
-browser, performance hardware, baseline, or calibrated ceiling:
-
-```console
-cargo run --locked -p browser-workload-pack -- verify-artifacts
-```
-
-After the interaction matrix and artifact-size gate pass, archive and
-independently verify the complete browser evidence set. The archive rejects
-missing browser traces and accessibility reports, artifacts, manifest sidecars,
-passing conclusions, retries, waivers, dirty source, changed bytes, and
-unreferenced objects:
-
-```console
-cargo run --locked -p browser-workload-pack -- \
-  archive-evidence testing/browser/artifacts/evidence
-cargo run --locked -p browser-workload-pack -- \
-  verify-evidence testing/browser/artifacts/evidence
-```
-
-See the [testing layout](testing/README.md) for how the shared fixtures,
-browser packs, and fuzz harness fit together.
-
-## Domain Language
-
-The public form terms used by this project are defined in
-[`CONTEXT.md`](CONTEXT.md). The glossary describes the domain contract without
-documenting private module or backend layout.
+| Project | Description |
+|---|---|
+| [`dioxus-field`](https://github.com/sagikazarmark/dioxus-field) | Supplies the field binding and metadata conventions used by the demo renderer |
+| [`dioxus-daisyui-components`](https://github.com/sagikazarmark/dioxus-daisyui-components) | Supplies the widgets used in the demo's [daisyUI renderer](demo/src/components/schemaform_daisyui/README.md) |
 
 ## License
 
 Licensed under either of
 
-- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE) or <http://www.apache.org/licenses/LICENSE-2.0>)
-- MIT license ([LICENSE-MIT](LICENSE-MIT) or <http://opensource.org/licenses/MIT>)
+- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE) or <https://www.apache.org/licenses/LICENSE-2.0>)
+- MIT license ([LICENSE-MIT](LICENSE-MIT) or <https://opensource.org/licenses/MIT>)
 
 at your option.
 

@@ -92,14 +92,14 @@ against the release bundle in the repository's `devenv` shell, which
 provides Chromium at the Playwright version pinned here. From the repository
 root, in the `devenv` shell:
 
-```console
+```bash
 just demo build
 just demo e2e
 ```
 
 Locally, against the served app (`dx serve` from `demo/`, see the demo README):
 
-```console
+```bash
 cd e2e
 npm ci --ignore-scripts
 node daisyui.mjs --url http://127.0.0.1:8080
@@ -108,7 +108,7 @@ node daisyui.mjs --url http://127.0.0.1:8080
 Or run against a built bundle (the directory holding `index.html`), which the
 script serves itself with the deployed worker's single-page fallback:
 
-```console
+```bash
 node daisyui.mjs --site ../dist/public
 ```
 

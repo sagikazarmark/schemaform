@@ -10,7 +10,7 @@ Each manifest entry records:
 
 - Upstream publisher, immutable source revision, path, dialect, vocabulary set, license, retrieval date, and adaptation notes.
 - One root schema and any caller-supplied supporting resources, each with an offline retrieval URI.
-- Every exercised schema keyword, linked by stable profile ID to the authoritative machine-readable cases in `testing/support-profile.json`; `docs/support-profile.md` explains the profile for humans. A construct entry classifies every occurrence in that fixture; recorded locations provide representative evidence, and the test rejects mixed contexts that would require separate profile cases.
+- Every exercised schema keyword, linked by stable profile ID to the authoritative [machine-readable cases](../../support-profile.json). A construct entry classifies every occurrence in that fixture; recorded locations provide representative evidence, and the test rejects mixed contexts that would require separate profile cases.
 - Lexical schema depth, declared property count, homogeneous or tuple collection shapes, locally optional properties, nullable patterns, composition, and every reference target.
 - Representative in-profile semantic controls and layouts, whether generated UI is sufficient, first-release authored UI needs, known deferred UI needs, and expected capability findings.
 
@@ -26,7 +26,7 @@ The independent product check embeds the same manifest and all 23 resources, the
 
 The real-browser test mounts every in-profile fixture through `use_form`, `RenderConfiguration::default().bind`, and `SchemaForm`, then submits each rendered form. The interaction manifest requires that trace in Chromium, Firefox, and WebKit matrix evidence. No fixture installs a custom renderer.
 
-Controls and layouts remain representative critical needs rather than compatibility promises for complete upstream schemas. [ADR 0004](../../../docs/adr/0004-validate-trusted-schemas-with-stock-jsonschema.md) governs the first-release trusted-schema validator; [ADR 0002](../../../docs/adr/0002-bound-validation-work.md) remains future hostile-schema work.
+Controls and layouts remain representative critical needs rather than compatibility promises for complete upstream schemas. The [validator requires trusted schemas](../../../crates/schemaform/README.md#trust-boundary); structural limits do not bound hostile evaluation work.
 
 This directory is data-schema product evidence, not the UI-schema compatibility
 corpus. Authored presentation needs use stable UI schema v1. Its accepted and
@@ -38,12 +38,12 @@ compatibility with an upstream project's UI format.
 
 Run the integrity and core product checks with:
 
-```sh
+```bash
 cargo test --locked -p schemaform \
   --test business_schema_corpus --test business_schema_product
 ```
 
-The browser command in the repository `README.md` runs the adapter trace with the rest of `browser_csr`.
+The [browser suite](../../README.md#browser-suite) runs the adapter trace with the rest of `browser_csr`.
 
 ## Licensing
 

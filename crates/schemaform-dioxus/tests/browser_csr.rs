@@ -1,4 +1,8 @@
 #![cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+#![expect(
+    clippy::arc_with_non_send_sync,
+    reason = "The adapter takes Arc trait objects; browser fixtures capture single-threaded Dioxus state"
+)]
 
 use std::{
     cell::RefCell,
@@ -66,11 +70,13 @@ fn SchemaForm(props: SchemaFormProps) -> Element {
         RequiredSchemaForm {
             form: props.form,
             on_submit: props.on_submit,
-            on_error: move |error| {
-                assert!(false, "unexpected adapter operation error: {error}");
-            },
+            on_error: unexpected_operation_error,
         }
     }
+}
+
+fn unexpected_operation_error(error: HandleError) {
+    panic!("unexpected adapter operation error: {error}");
 }
 
 #[path = "../../../testing/fixtures/business-schemas/product_cases.rs"]
@@ -341,7 +347,7 @@ struct TestPreparedExtension {
 
 impl PreparedExtension for TestPreparedExtension {
     fn decorate(&self, context: ExtensionRenderContext, child: Element) -> Element {
-        assert_eq!(context.namespace().as_str().ends_with(self.marker), true);
+        assert!(context.namespace().as_str().ends_with(self.marker));
         let preparation_count = self.preparations.borrow().len();
         rsx! {
             div {

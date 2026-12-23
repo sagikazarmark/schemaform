@@ -1218,8 +1218,8 @@ operations; locations are `file:line` in this repository.
 `default: Option<f64>`; `ElicitationContentValue` is `#[serde(untagged)]` with
 `Number(f64)` (`agent-client-protocol-schema/src/v1/elicitation.rs:354-366,
 966-988, 2070-2078`). These are exactly the buffered shapes the core README
-names as broken under the build-wide `serde_json/arbitrary_precision`
-(`crates/schemaform/README.md:204-220`). A Rust ACP client that links both
+names as broken under the [build-wide `serde_json/arbitrary_precision` feature](../../crates/schemaform/README.md#serde_jsonarbitrary_precision-is-enabled-for-the-whole-build).
+A Rust ACP client that links both
 crates cannot decode an `elicitation/create` whose number property carries a
 fractional or exponent-spelled `minimum`/`maximum`/`default` unless it
 canonicalizes first. The generic shape is already pinned in
@@ -1296,6 +1296,6 @@ JSON Schema behaviour; ACP-specific handling must live outside the core.
 - Unknown `_`-prefixed property `type`: strip before compile, render a host placeholder, preserve the raw schema for proxying. Invalid JSON Schema; the meta-validation rejection is correct.
 - `default` pre-population: schemaform's `metadata.default` ("without implicit materialization") is a deliberate design decision; the host seeds initial form data from `DefinitionNodeView::creation_seed()` before `create_form`.
 - Response mapping: snapshot → `{action: "accept", content}`; decline/cancel are host UI.
-- `arbitrary_precision` tripwire against `agent-client-protocol-schema` types: per `crates/schemaform/README.md:222-239` this belongs on the host's wire layer, not as a schemaform dev-dependency. At most, name ACP in the README as a known affected downstream.
+- `arbitrary_precision` tripwire against `agent-client-protocol-schema` types: per the [core decoding recipe](../../crates/schemaform/README.md#add-a-tripwire-if-it-fires-canonicalize) this belongs on the host's wire layer, not as a schemaform dev-dependency. At most, name ACP in the README as a known affected downstream.
 
 Spec for the core change: [sagikazarmark/schemaform#35 — Constant choices](https://github.com/sagikazarmark/schemaform/issues/35).

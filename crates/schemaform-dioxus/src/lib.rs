@@ -7,8 +7,7 @@
 //! submits immutable [`schemaform::SubmissionSnapshot`] values, or — when the
 //! host opts a form into [`SubmissionMode::Advisory`] —
 //! [`schemaform::AdvisorySubmission`] values that carry their findings.
-#![deny(rustdoc::broken_intra_doc_links)]
-#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 
 use std::{
     cell::RefCell,
