@@ -196,9 +196,13 @@ fn published_readmes_disclose_the_build_wide_arbitrary_precision_effect() {
     // with each package has to say so, next to the "no public Cargo features" statement, or a
     // host learns about it from a decode failure far from where the feature was enabled.
     let core_feature_flags = CORE_README
-        .split("## Feature Flags")
+        .split("\n### Feature flags\n")
         .nth(1)
-        .expect("the core README should keep its Feature Flags section");
+        .expect("the core README should explain feature flags under Compatibility")
+        .split("\n## ")
+        .next()
+        .unwrap();
+    assert!(core_feature_flags.contains("no public Cargo features"));
     assert!(
         core_feature_flags
             .contains("### `serde_json/arbitrary_precision` is enabled for the whole build")
