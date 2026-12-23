@@ -13,17 +13,17 @@ built-in controls or supply your own widgets, layout and localized messages.
 ## Quick start
 
 Start with a Rust binary project, the `wasm32-unknown-unknown` target and
-Dioxus CLI `0.7.10`. Use only [trusted data schemas](#security-considerations).
+the Dioxus CLI. Use only [trusted data schemas](#security-considerations).
 Review the [JSON decoding implications](#feature-flags) and
 [browser policy requirements](#platform-support) before integrating.
 
 ```bash
-cargo add schemaform@0.11 schemaform-dioxus@0.11 serde_json@1
-cargo add dioxus@0.7.10 --features web
-cargo add web-sys@0.3 --features Location
+cargo add schemaform schemaform-dioxus serde_json
+cargo add dioxus --features web
+cargo add web-sys --features Location
 ```
 
-`Location` supports the history provider in `dioxus-web` 0.7.10.
+`Location` supports the history provider in `dioxus-web`.
 In `src/main.rs`, bind the form once and show the submitted JSON:
 
 ```rust
@@ -98,7 +98,7 @@ without preparing a submission. See [live previews](https://github.com/sagikazar
 
 - [Choose a control renderer and register an exact widget](https://github.com/sagikazarmark/schemaform/blob/main/crates/schemaform-dioxus/docs/controls.md)
 - [Localize messages and present findings](https://github.com/sagikazarmark/schemaform/blob/main/crates/schemaform-dioxus/docs/localization.md)
-- [Browse the `0.11.0` API](https://docs.rs/schemaform-dioxus/0.11.0/schemaform_dioxus/)
+- [Browse the latest API](https://docs.rs/schemaform-dioxus/latest/schemaform_dioxus/)
 
 ### Headless edit hooks
 
@@ -149,8 +149,8 @@ these scripts but cannot verify the bridge to a particular WebView.
 
 ## Compatibility
 
-Use matching versions of both Schemaform crates. This guide targets `0.11`
-with Dioxus `0.7.10` or a compatible `0.7` release. The badges track the
+Use matching versions of both Schemaform crates with Dioxus `0.7.10`
+or a compatible `0.7` release. The badges track the
 [latest releases](https://github.com/sagikazarmark/schemaform/releases).
 
 ### Feature flags
