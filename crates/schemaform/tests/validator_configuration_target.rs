@@ -191,19 +191,19 @@ const HOST_WIRE_RECIPE: &str = include_str!("fixtures/host_wire_recipe.rs");
 
 #[test]
 fn published_readmes_disclose_the_build_wide_arbitrary_precision_effect() {
+    fn section<'a>(readme: &'a str, heading: &str) -> &'a str {
+        let (_, rest) = readme
+            .split_once(&format!("\n## {heading}\n"))
+            .unwrap_or_else(|| panic!("missing README section: {heading}"));
+        rest.split_once("\n## ").map_or(rest, |(body, _)| body)
+    }
+
     // The manifest assertions above hold `arbitrary_precision` on. Cargo unifies features per
     // crate across a build, so every `serde_json` user in a host gets it. The README that ships
     // with each package has to say so, next to the "no public Cargo features" statement, or a
     // host learns about it from a decode failure far from where the feature was enabled.
     fn feature_disclosure(readme: &str) -> &str {
-        let compatibility = readme
-            .split_once("\n## Compatibility\n")
-            .expect("the crate README should keep its Compatibility section")
-            .1
-            .split("\n## ")
-            .next()
-            .unwrap();
-        let (_, disclosure) = compatibility
+        let (_, disclosure) = section(readme, "Compatibility")
             .split_once("\n### Feature flags\n")
             .expect("explain feature flags under Compatibility");
         assert!(disclosure.contains("no public Cargo features"));
@@ -241,10 +241,7 @@ fn published_readmes_disclose_the_build_wide_arbitrary_precision_effect() {
 
     // The root README's pointer names both failure shapes so a host whose wire types never fail
     // loudly still follows the link. The phrase is checked with its line wrapping collapsed.
-    let root_capability_boundary = ROOT_README
-        .split("## Capability Boundary")
-        .nth(1)
-        .expect("the root README should keep its Capability Boundary section");
+    let root_capability_boundary = section(ROOT_README, "Capability boundary");
     assert!(root_capability_boundary.contains("`serde_json/arbitrary_precision`"));
     let root_pointer_unwrapped = root_capability_boundary
         .split_whitespace()
@@ -255,7 +252,7 @@ fn published_readmes_disclose_the_build_wide_arbitrary_precision_effect() {
         "the root README pointer should name the silent variant beside the decode failure"
     );
     assert!(root_capability_boundary.contains(
-        "crates/schemaform/README.md#serde_jsonarbitrary_precision-is-enabled-for-the-whole-build"
+        "](crates/schemaform/README.md#serde_jsonarbitrary_precision-is-enabled-for-the-whole-build)"
     ));
 }
 
