@@ -199,16 +199,13 @@ ARIA implementation details, or future accessibility corrections.
 
 The docs-by-example Dioxus application in [`demo/`](demo/README.md) covers
 generated controls, authored UI schemas, homogeneous arrays, and a live schema
-playground:
+playground. Start the app and stylesheet watcher from the repository root:
 
 ```console
-cd demo
-npm ci
-npm run build
-dx serve
+devenv up demo:serve
 ```
 
-`dx serve --platform desktop` opens the same pages in the platform's WebView.
+For the platform's WebView, see [Desktop](#desktop).
 
 ## Development
 
@@ -220,8 +217,8 @@ cargo test --locked --workspace
 
 The browser tracer uses `wasm-bindgen-test-runner` matching the locked
 `wasm-bindgen` version, Firefox, and geckodriver. The `devenv` shell provides
-all three (`devenv.nix` pins `wasm-bindgen-cli` to the lockfile's version;
-bump them together):
+all three. [`demo/_devenv.nix`](demo/_devenv.nix) selects `wasm-bindgen-cli`
+from the demo lockfile, so keep `wasm-bindgen` in sync across both workspaces:
 
 ```console
 just test-browser
@@ -279,8 +276,8 @@ shell provides the Linux WebView build inputs and `xvfb-run` for a headless run;
 the checklist lists them and how to observe a WebView without a display:
 
 ```console
-cd demo
-dx serve --platform desktop
+just demo build-assets
+just demo serve --platform desktop
 ```
 
 Not covered: no automated WebView run exists — no CI job or Playwright project
@@ -288,14 +285,14 @@ opens a WebView — and there is no artifact-size gate for the desktop binary.
 
 ### Continuous integration and release
 
-CI runs the [`just`](https://just.systems) recipes in the `justfile` inside the
-`devenv` shell, against the locked dependency set; `just ci` runs the same
-checks locally. Every pull request and push to `main` runs `fmt`, `clippy`,
-`test`, `package` (`cargo publish --dry-run`), `doc`, `audit`, and `deny` for
-this workspace (the `CI` workflow), and `demo-test`, `demo-build`, and
-`demo-accessibility` (Playwright with `axe-core` against the daisyUI page in
-both themes) for the `demo/` workspace (the `Demo` workflow). Pushes to `main`
-also deploy the demo, and pull requests from this repository get a preview.
+Run `just ci` in the `devenv` shell for the same checks as
+[CI](.github/workflows/ci.yaml). See the [workspace recipes](justfile) and
+[demo recipes](demo/justfile) for individual checks.
+
+On pull requests and pushes to `main`, CI tests the demo natively and runs
+Playwright and axe against its release bundle. [Deploy](.github/workflows/deploy.yaml)
+publishes the tested assets to production on `main` and creates previews for
+same-repository pull requests opened by people.
 
 The browser test suite above (`just test-browser`), the interaction matrix,
 the artifact-size gate, the evidence archive, the desktop smoke checklist, and
@@ -303,8 +300,8 @@ the `fuzz/` targets do not run in CI; run them by hand before cutting a release.
 Releases are cut from `main` by dispatching the `Release` workflow, with an
 exact version or a patch, minor, or major bump: it bumps the shared workspace
 version with [`cargo-release`](https://github.com/crate-ci/cargo-release),
-pushes the release commit, publishes both crates to crates.io, and creates the
-`v{version}` tag with its GitHub release.
+dry-runs `cargo publish`, pushes the release commit, publishes both crates to
+crates.io, and creates the `v{version}` tag with its GitHub release.
 
 The interaction matrix runs the browser-neutral real-DOM suite in every pinned
 Chromium, Firefox, and WebKit cell at 320 and 1280 CSS pixels and 100 and 200

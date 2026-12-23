@@ -6,7 +6,7 @@ use crate::components::{DemoFooter, DemoHeader, Sidebar, SidebarNavLink, Sidebar
 use crate::pages::*;
 
 /// The site stylesheet: Tailwind, daisyUI, and the daisyUI theme for the built-in renderer's
-/// class hooks (`src/forms.css`), compiled together by `npm run build`.
+/// class hooks (`src/forms.css`), compiled together by `just build-assets`.
 const STYLE: Asset = asset!("assets/style.css");
 
 pub use route::Route;

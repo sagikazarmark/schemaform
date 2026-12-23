@@ -4,30 +4,36 @@ A docs-by-example gallery for `schemaform` and `schemaform-dioxus`.
 
 ## Run locally
 
-Install the pinned CSS dependencies and the Dioxus CLI version matching this
-workspace, then run the web app from this directory:
+From the repository root:
 
 ```console
-npm ci
-npm run build
-cargo install dioxus-cli --version 0.7.10 --locked
-dx serve
+devenv up demo:serve
 ```
 
-Open the URL printed by `dx`. For live CSS rebuilding, run `npm run watch`
-alongside `dx serve`.
+This builds the stylesheet, then starts the `demo:assets` watcher and the
+`demo:serve` app on the first available port from 8080. Open the URL printed
+by `dx`. The [demo module](_devenv.nix) provides `dx`, `wasm-bindgen` and
+`wasm-opt` for the versions pinned in `Cargo.lock`.
 
-The repository's `devenv` shell provides `dx` (with `wasm-bindgen` and
-`wasm-opt`) at the version `Cargo.lock` pins, and `devenv up` from the
-repository root runs both: `dx serve` here (process `dioxus`) and the CSS
-watcher (process `demo-css`).
+Run [demo recipes](justfile) as `just demo <recipe>` from the repository root
+or `just <recipe>` here. Without devenv, install Rust with the
+`wasm32-unknown-unknown` target, a wasm-capable Clang, Node.js, npm and Just,
+then run these commands from `demo/`:
+
+```console
+cargo install dioxus-cli --version 0.7.10 --locked
+just build-assets
+just serve
+```
+
+For live CSS rebuilding, run `just watch-assets` in another terminal.
 
 ### Desktop
 
-The same pages open in the platform's WebView with:
+After `just build-assets`, open the same pages in the platform's WebView with:
 
 ```console
-dx serve --platform desktop
+just serve --platform desktop
 ```
 
 `dx build --platform desktop` writes the executable under
@@ -44,9 +50,10 @@ Desktop is not covered by any automated check. What a person verifies there,
 and when, is the repository's
 [desktop smoke checklist](../testing/desktop-smoke.md).
 
-The native tests run with `cargo test` from this directory (`just demo-test`
-from the repository root, which builds the CSS first); the `Demo` workflow
-runs them next to the wasm bundle. The examples' tests sit
+## Native tests
+
+`just demo test` from the repository root builds the CSS and runs the native
+tests with `cargo test --locked`. The examples' tests sit
 beside the examples; the `schemaform_daisyui` component's tests live in
 `tests/schemaform_daisyui/` rather than in the component directory, so what a
 `dx components add` install would copy ships no test code.
@@ -70,19 +77,39 @@ it opens `/daisyui` (and the RTL variant) and `/arrays` from the built bundle,
 runs axe-core at named checkpoints in both site themes with zero violations
 allowed, and verifies finding-summary focus-to-target and presence repair on the
 daisyUI-rendered controls and add, insert, move, and remove with their focus and
-announcements on the daisyUI-rendered arrays. The `Demo` workflow runs it as
-the `Accessibility` job on pushes to `main` and on every pull request, so a
+announcements on the daisyUI-rendered arrays. [CI](../.github/workflows/ci.yaml)
+runs it as `Demo / E2E` on pushes to `main` and on every pull request, so a
 change to the demo or to `schemaform-dioxus` (which the demo builds from the
 workspace) is covered. To run it yourself, from the repository root in the
 `devenv` shell:
 
 ```console
-just demo-build
-just demo-accessibility
+just demo build
+just demo e2e
 ```
 
 `e2e/README.md` lists the checkpoints and how to run the script against a
 locally served app.
+
+## Cloudflare
+
+`just demo build` bundles the web app into `demo/dist/public` and packages it
+with the locked Cloudflare CLI and Wrangler. The site uses static assets with
+an `index.html` fallback for client-side routes. From `demo/`, run
+`npm exec -- cf dev` to serve the built site locally.
+
+With Cloudflare authentication configured (the root `.env.dist` lists the
+account setting), deploy the build or create a named preview from `demo/`:
+
+```console
+npm exec -- cf deploy --prebuilt
+npm exec -- cf previews deploy --preview-name my-preview
+```
+
+CI passes the tested assets to [Deploy](../.github/workflows/deploy.yaml).
+The deploy jobs authenticate via Cloudflare STS (GitHub OIDC). Pushes to `main`
+deploy to production. For same-repository pull requests opened by people,
+the preview job updates `pr-<number>` and posts its links in a PR comment.
 
 ## Project layout
 
@@ -98,7 +125,7 @@ locally served app.
 - `src/lib.rs` exposes those modules as a library so that `tests/` can mount
   them; `src/main.rs` only launches the app. `tests/schemaform_daisyui/` holds
   the component's native tests.
-- `style.css` is the Tailwind and daisyUI input that `npm run build` compiles
+- `style.css` is the Tailwind and daisyUI input that `just build-assets` compiles
   into `assets/style.css`. It imports `src/forms.css`, the daisyUI theme for
   the `schemaform-*` class hooks of the built-in structure no renderer seam
   exists for yet (layouts, groups, tabs, and the built-in controls): daisyUI's
