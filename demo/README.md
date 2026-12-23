@@ -6,7 +6,7 @@ A docs-by-example gallery for `schemaform` and `schemaform-dioxus`.
 
 From the repository root:
 
-```console
+```bash
 devenv up demo:serve
 ```
 
@@ -20,7 +20,7 @@ or `just <recipe>` here. Without devenv, install Rust with the
 `wasm32-unknown-unknown` target, a wasm-capable Clang, Node.js, npm and Just,
 then run these commands from `demo/`:
 
-```console
+```bash
 cargo install dioxus-cli --version 0.7.10 --locked
 just build-assets
 just serve
@@ -32,7 +32,7 @@ For live CSS rebuilding, run `just watch-assets` in another terminal.
 
 After `just build-assets`, open the same pages in the platform's WebView with:
 
-```console
+```bash
 just serve --platform desktop
 ```
 
@@ -83,7 +83,7 @@ change to the demo or to `schemaform-dioxus` (which the demo builds from the
 workspace) is covered. To run it yourself, from the repository root in the
 `devenv` shell:
 
-```console
+```bash
 just demo build
 just demo e2e
 ```
@@ -101,7 +101,7 @@ an `index.html` fallback for client-side routes. From `demo/`, run
 With Cloudflare authentication configured (the root `.env.dist` lists the
 account setting), deploy the build or create a named preview from `demo/`:
 
-```console
+```bash
 npm exec -- cf deploy --prebuilt
 npm exec -- cf previews deploy --preview-name my-preview
 ```
