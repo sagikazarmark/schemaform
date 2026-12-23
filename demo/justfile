@@ -19,10 +19,13 @@ watch-assets:
 serve *args:
     dx serve --interactive false --open false "$@"
 
-# Build the static web app into dist/public and package it for Cloudflare.
-build: build-assets
+# Build the static web app for both production and preview deployments.
+bundle: build-assets
     rm -rf dist
     dx bundle --release --platform web --debug-symbols false --out-dir dist
+
+# Package the static web app for Cloudflare.
+build: bundle
     npm exec -- cf build
 
 # Run the gallery and schemaform_daisyui native tests.

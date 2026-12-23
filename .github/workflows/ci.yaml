@@ -136,20 +136,3 @@ jobs:
           name: demo-accessibility
           path: demo/e2e/artifacts
           retention-days: 7
-
-      - name: Upload tested assets
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: demo-bundle
-          path: demo/dist/public
-          if-no-files-found: error
-          retention-days: 7
-
-  deploy:
-    name: Deploy
-    needs: demo-e2e
-    uses: ./.github/workflows/deploy.yaml
-    permissions:
-      contents: read
-      pull-requests: write
-      id-token: write
