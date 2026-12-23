@@ -5,7 +5,7 @@
 Try a generated form first, then change its layout, validation rules or
 controls. The playground lets you edit both schemas without rebuilding the app.
 
-[Live demo](https://schemaform-demo.dioxus.cc/) · [Project](../README.md) · [Documentation](../docs/README.md) · [API reference](https://docs.rs/schemaform/0.10.0/schemaform/)
+[Live demo](https://schemaform-demo.dioxus.cc/) · [Project](../README.md) · [Documentation](../docs/README.md) · [API reference](https://docs.rs/schemaform/0.11.0/schemaform/)
 
 [![A JSON schema open beside the generated profile form in the playground](../docs/images/preview.png)](https://schemaform-demo.dioxus.cc/playground)
 

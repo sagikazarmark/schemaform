@@ -12,7 +12,7 @@ When the fields in your application depend on a schema you load at runtime,
 compile it once and reuse the definition. The core tracks edits and validates
 the data. The optional Dioxus adapter renders accessible, unstyled HTML.
 
-[Live demo](https://schemaform-demo.dioxus.cc/) · [Examples](demo/README.md) · [Documentation](docs/README.md) · [API reference](https://docs.rs/schemaform/0.10.0/schemaform/)
+[Live demo](https://schemaform-demo.dioxus.cc/) · [Examples](demo/README.md) · [Documentation](docs/README.md) · [API reference](https://docs.rs/schemaform/0.11.0/schemaform/)
 
 [![The Schemaform playground showing a JSON schema alongside its generated profile form](docs/images/preview.png)](https://schemaform-demo.dioxus.cc/playground)
 
@@ -38,10 +38,10 @@ the data. The optional Dioxus adapter renders accessible, unstyled HTML.
 Use an [application-trusted schema](#security-considerations). Either crate
 changes how `serde_json` decodes some [float fields](#numeric-decoding)
 throughout your build. In a Rust binary project, add the core for this
-checkout's `0.10` release line:
+checkout's `0.11` release line:
 
 ```bash
-cargo add schemaform@0.10 serde_json@1
+cargo add schemaform@0.11 serde_json@1
 ```
 
 In `src/main.rs`, edit one required field and print the validated data:
@@ -128,10 +128,10 @@ and [desktop demo instructions](demo/README.md#desktop).
 
 ## Compatibility
 
-This checkout uses `0.10.0` of both crates and declares Rust `1.92` as the
+This checkout uses `0.11.0` of both crates and declares Rust `1.92` as the
 minimum. Use matching crate versions. The adapter requires Dioxus `0.7.10`
 or a compatible `0.7` release. Badges track published versions; see
-[GitHub releases](https://github.com/sagikazarmark/schemaform/releases) for changes since `0.10.0`.
+[GitHub releases](https://github.com/sagikazarmark/schemaform/releases) for the release history.
 
 ## Capability boundary
 

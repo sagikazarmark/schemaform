@@ -162,8 +162,9 @@ Run `just ci` in the `devenv` shell for the same checks as
 
 On pull requests and pushes to `main`, CI tests the demo natively and runs
 Playwright and axe against its release bundle. [Deploy](../.github/workflows/deploy.yaml)
-publishes the tested assets to production on `main` and creates previews for
-same-repository pull requests opened by people.
+runs independently of CI and builds its own assets with `just demo bundle`.
+It publishes to production on `main` and creates previews for same-repository
+pull requests opened by people.
 
 The browser test suite above (`just test-browser`), the interaction matrix,
 the artifact-size gate, the evidence archive, the desktop smoke checklist, and

@@ -42,6 +42,6 @@ or [run it locally](../demo/README.md#run-locally).
 ## Reference
 
 - [Glossary](../CONTEXT.md)
-- [`schemaform` 0.10.0 API](https://docs.rs/schemaform/0.10.0/schemaform/)
-- [`schemaform-dioxus` 0.10.0 API](https://docs.rs/schemaform-dioxus/0.10.0/schemaform_dioxus/)
+- [`schemaform` 0.11.0 API](https://docs.rs/schemaform/0.11.0/schemaform/)
+- [`schemaform-dioxus` 0.11.0 API](https://docs.rs/schemaform-dioxus/0.11.0/schemaform_dioxus/)
 - [Release notes](https://github.com/sagikazarmark/schemaform/releases)

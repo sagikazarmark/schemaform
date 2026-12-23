@@ -18,7 +18,7 @@ Review the [JSON decoding implications](#feature-flags) and
 [browser policy requirements](#platform-support) before integrating.
 
 ```bash
-cargo add schemaform@0.10 schemaform-dioxus@0.10 serde_json@1
+cargo add schemaform@0.11 schemaform-dioxus@0.11 serde_json@1
 cargo add dioxus@0.7.10 --features web
 cargo add web-sys@0.3 --features Location
 ```
@@ -98,7 +98,7 @@ without preparing a submission. See [live previews](https://github.com/sagikazar
 
 - [Choose a control renderer and register an exact widget](https://github.com/sagikazarmark/schemaform/blob/main/crates/schemaform-dioxus/docs/controls.md)
 - [Localize messages and present findings](https://github.com/sagikazarmark/schemaform/blob/main/crates/schemaform-dioxus/docs/localization.md)
-- [Browse the `0.10.0` API](https://docs.rs/schemaform-dioxus/0.10.0/schemaform_dioxus/)
+- [Browse the `0.11.0` API](https://docs.rs/schemaform-dioxus/0.11.0/schemaform_dioxus/)
 
 ### Headless edit hooks
 
@@ -149,7 +149,7 @@ these scripts but cannot verify the bridge to a particular WebView.
 
 ## Compatibility
 
-Use matching versions of both Schemaform crates. This guide targets `0.10`
+Use matching versions of both Schemaform crates. This guide targets `0.11`
 with Dioxus `0.7.10` or a compatible `0.7` release. The badges track the
 [latest releases](https://github.com/sagikazarmark/schemaform/releases).
 

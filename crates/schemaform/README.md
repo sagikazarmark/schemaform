@@ -13,12 +13,12 @@ Use [`schemaform-dioxus`](https://crates.io/crates/schemaform-dioxus) to render 
 
 ## Quick start
 
-In a Rust binary project, add the dependencies for the `0.10` release line.
+In a Rust binary project, add the dependencies for the `0.11` release line.
 Use only [trusted data schemas](#trust-boundary). If your app also decodes
 JSON with float fields, review the [build-wide effect on `serde_json`](#serde_jsonarbitrary_precision-is-enabled-for-the-whole-build).
 
 ```bash
-cargo add schemaform@0.10 serde_json@1
+cargo add schemaform@0.11 serde_json@1
 ```
 
 In `src/main.rs`, change a name and prepare a validated snapshot:
@@ -438,7 +438,7 @@ fn describe(blocker: &SubmissionBlocker) -> String {
 
 - [Parse input, resolve references and validate changes](https://github.com/sagikazarmark/schemaform/blob/main/crates/schemaform/docs/validation.md)
 - [Manage presence, defaults and choices](https://github.com/sagikazarmark/schemaform/blob/main/crates/schemaform/docs/forms.md)
-- [Browse the `0.10.0` API](https://docs.rs/schemaform/0.10.0/schemaform/)
+- [Browse the `0.11.0` API](https://docs.rs/schemaform/0.11.0/schemaform/)
 
 ## Compatibility
 
