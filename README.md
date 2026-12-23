@@ -14,6 +14,8 @@ the data. The optional Dioxus adapter renders accessible, unstyled HTML.
 
 [Live demo](https://schemaform-demo.dioxus.cc/) · [Examples](demo/README.md) · [Documentation](docs/README.md) · [API reference](https://docs.rs/schemaform/0.10.0/schemaform/)
 
+[![The Schemaform playground showing a JSON schema alongside its generated profile form](docs/images/preview.png)](https://schemaform-demo.dioxus.cc/playground)
+
 ## Features
 
 - 🧩 **Reusable definitions** — Resolve Draft 2020-12 references and named anchors from resources you supply in memory.
