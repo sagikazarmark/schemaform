@@ -1,0 +1,36 @@
+set lazy
+set default-list
+set ignore-comments
+
+# Install the locked build tools and Cloudflare CLI.
+install:
+    npm ci --ignore-scripts
+
+# Build the assets (Tailwind CSS and daisyUI).
+build-assets: install
+    npm exec -- tailwindcss -i style.css -o assets/style.css --minify
+
+# Rebuild the tracked stylesheet on change, in the same format as build-assets.
+watch-assets:
+    npm exec -- tailwindcss -i style.css -o assets/style.css --minify --watch=always
+
+# Serve the demo for development (build the assets first).
+[positional-arguments]
+serve *args:
+    dx serve --interactive false --open false "$@"
+
+# Build the static web app into dist/public and package it for Cloudflare.
+build: build-assets
+    rm -rf dist
+    dx bundle --release --platform web --debug-symbols false --out-dir dist
+    npm exec -- cf build
+
+# Run the gallery and schemaform_daisyui native tests.
+test: build-assets
+    cargo test --locked
+
+# Run Playwright and axe against the release bundle from `just build`.
+[working-directory("e2e")]
+e2e:
+    npm ci --ignore-scripts
+    node daisyui.mjs --site ../dist/public --out artifacts

@@ -19,8 +19,8 @@ version of each:
 
 ```toml
 [dependencies]
-schemaform = "0.1"
-schemaform-dioxus = "0.1"
+schemaform = "0.10"
+schemaform-dioxus = "0.10"
 ```
 
 See the [GitHub releases](https://github.com/sagikazarmark/schemaform/releases)

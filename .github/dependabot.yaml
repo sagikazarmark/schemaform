@@ -25,5 +25,3 @@ updates:
       github-actions:
         patterns:
           - "*"
-    exclude-paths:
-      - .github/workflows/release.yaml

@@ -87,37 +87,37 @@ failed step, or any uncaught page error.
 
 ## Running it
 
-In CI, the `Demo` workflow runs it as the `Accessibility` job against the
-bundle its `Build` job produced, in the repository's `devenv` shell, which
+The [CI workflow](../../.github/workflows/ci.yaml) runs the `Demo / E2E` job
+against the release bundle in the repository's `devenv` shell, which
 provides Chromium at the Playwright version pinned here. From the repository
 root, in the `devenv` shell:
 
 ```console
-just demo-build
-just demo-accessibility
+just demo build
+just demo e2e
 ```
 
 Locally, against the served app (`dx serve` from `demo/`, see the demo README):
 
 ```console
 cd e2e
-npm ci
+npm ci --ignore-scripts
 node daisyui.mjs --url http://127.0.0.1:8080
+```
+
+Or run against a built bundle (the directory holding `index.html`), which the
+script serves itself with the deployed worker's single-page fallback:
+
+```console
+node daisyui.mjs --site ../dist/public
 ```
 
 Outside the `devenv` shell, install the browser first with
 `npx playwright install chromium`.
 
-or against a built bundle (the directory holding `index.html`), which the
-script serves itself with the deployed worker's single-page fallback:
-
-```console
-node daisyui.mjs --site ../target/dx/demo/release/web/public
-```
-
 `--out <dir>` (default `./artifacts`, git-ignored) receives the full axe report
 and a full-page screenshot per checkpoint, the browser console and page errors
-per theme, and `report.json`. The `Accessibility` job uploads that directory as
+per theme, and `report.json`. The `Demo / E2E` job uploads that directory as
 the `demo-accessibility` artifact when the check fails; its log also reports a
 violation with its rule, impact, and the selectors of the offending elements,
 which is enough to reproduce it locally with the commands above. The browser is
@@ -127,7 +127,7 @@ Chromium, the reference for axe.
 
 `package.json` pins `playwright` and `axe-core` exactly. The `devenv` shell
 reads the Playwright version from `package-lock.json` and installs the browsers
-of that version (`browsers.playwright` in `devenv.nix`), so bumping the package
+of that version (`browsers.playwright` in `demo/_devenv.nix`), so bumping the package
 bumps the browsers with it. The version must be one nixpkgs packages: the shell
 refuses to build otherwise, rather than silently testing another browser build.
 

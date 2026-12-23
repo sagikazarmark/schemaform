@@ -1,3 +1,5 @@
+/.cloudflare/
+/.wrangler/
 /build
 /target
 /dist

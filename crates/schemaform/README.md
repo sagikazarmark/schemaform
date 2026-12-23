@@ -30,7 +30,7 @@ definition in a Dioxus browser application.
 
 ```toml
 [dependencies]
-schemaform = "0.1"
+schemaform = "0.10"
 ```
 
 ## Quick Start
