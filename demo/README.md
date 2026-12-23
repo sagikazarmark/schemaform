@@ -106,7 +106,8 @@ npm exec -- cf deploy --prebuilt
 npm exec -- cf previews deploy --preview-name my-preview
 ```
 
-CI passes the tested assets to [Deploy](../.github/workflows/deploy.yaml).
+The [Deploy workflow](../.github/workflows/deploy.yaml) runs independently
+of CI. Each deployment runs `just demo bundle` to build its own static assets.
 The deploy jobs authenticate via Cloudflare STS (GitHub OIDC). Pushes to `main`
 deploy to production. For same-repository pull requests opened by people,
 the preview job updates `pr-<number>` and posts its links in a PR comment.
