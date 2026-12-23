@@ -111,6 +111,30 @@ just demo serve --platform desktop
 Not covered: no automated WebView run exists — no CI job or Playwright project
 opens a WebView — and there is no artifact-size gate for the desktop binary.
 
+### Demo tests
+
+From the repository root in `devenv shell`, run the native tests, build
+the gallery and check it in the browser:
+
+```bash
+just demo test
+just demo build
+just demo e2e
+```
+
+`just demo test` builds the CSS and runs `cargo test --locked`. Example
+tests sit beside the examples. The [renderer tests](../demo/tests/schemaform_daisyui/)
+live outside the component directory so `dx components add` does not copy
+them into consumer apps. The [Playwright and axe checks](../demo/e2e/README.md)
+cover the daisyUI form, right-to-left layout and array interactions.
+
+`contract.rs` and the `contract-*` browser scenarios exercise the adapter
+through a consumer that controls its own presentation. Keep those checks
+with Schemaform if the renderer moves to a registry. A breaking adapter
+change should fail against the pinned consumer until the two agree again.
+The other native renderer modules and `presentation-*` scenarios test the
+component's own presentation and should move with it.
+
 ### Continuous integration and release
 
 Run `just ci` in the `devenv` shell for the same checks as
