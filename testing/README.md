@@ -41,6 +41,25 @@ Run all commands from the repository root. Start with the native workspace check
 cargo test --locked --workspace
 ```
 
+### Library lint rollout
+
+`just clippy` checks all workspace targets with warnings denied. The Dioxus
+library also warns on missing public API docs, including its browser-test
+observer when `schemaform_test_validation_faults` is set. To measure the
+remaining work on the two published libraries without counting test builds
+twice, run:
+
+```bash
+cargo clippy --locked -p schemaform -p schemaform-dioxus --lib -- -W missing-docs -W clippy::pedantic
+```
+
+On Rust 1.100.1 the core reported 329 missing-docs warnings, including 150 in
+`lib.rs` and 93 in `ui.rs`. Document those APIs by module before enabling
+`missing_docs` on the core library. The pedantic probe reported 516 warnings
+in the core and 139 in the adapter. Review return-value contracts (`must_use`)
+and document error paths first, then check tests and examples before enabling
+`pedantic` across the workspace.
+
 ### Browser suite
 
 The browser tracer uses `wasm-bindgen-test-runner` matching the locked

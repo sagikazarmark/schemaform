@@ -1,3 +1,7 @@
+# Keep the renderer dependencies, lockfile and WASM profiles local to the demo.
+[workspace]
+resolver = "3"
+
 [package]
 name = "demo"
 version = "0.0.0"
@@ -13,8 +17,8 @@ publish = false
 # it would be compiled into every platform build.
 [features]
 default = ["web"]
-web = ["dioxus/web"]
 desktop = ["dioxus/desktop"]
+web = ["dioxus/web"]
 
 [dependencies]
 schemaform = { path = "../crates/schemaform" }
@@ -32,11 +36,7 @@ dioxus = { version = "0.7.10", default-features = false, features = [
     "router",
     "signals",
 ] }
-dioxus-code = { version = "0.1.2", default-features = false, features = [
-    "lang-json",
-    "macro",
-    "runtime",
-] }
+dioxus-code = { version = "0.1.2", default-features = false, features = ["lang-json", "macro", "runtime"] }
 dioxus-code-editor = { version = "0.1.2", default-features = false }
 # The `dioxus-field` convention the daisyUI registry components speak. Pinned to
 # the version the registry's manifests declare so that the copied components and
@@ -44,9 +44,7 @@ dioxus-code-editor = { version = "0.1.2", default-features = false }
 dioxus-field = "0.9.0"
 # Match the registry's pin on the v0.7 branch; upstream main targets Dioxus 0.8.
 # Only this demo workspace depends on the Git-only behaviour crate.
-dioxus-primitives = { version = "0.0.1", git = "https://github.com/DioxusLabs/components", rev = "8db95e8d6e024f3181547100ba74724db0793780", default-features = false, features = [
-    "router",
-] }
+dioxus-primitives = { version = "0.0.1", git = "https://github.com/DioxusLabs/components", rev = "8db95e8d6e024f3181547100ba74724db0793780", default-features = false, features = ["router"] }
 serde_json = "1"
 # `dioxus-web` uses `Window.location` but does not enable the corresponding
 # web-sys feature itself. `console` is where the examples report form operation
@@ -70,4 +68,14 @@ panic = "abort"
 strip = false
 incremental = false
 
-[workspace]
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rustdoc]
+broken_intra_doc_links = "deny"
+
+[package.metadata.release]
+release = false

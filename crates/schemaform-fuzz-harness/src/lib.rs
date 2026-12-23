@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 use schemaform::{
     CompilationProfile, DefinitionFingerprint, FormDataLimits, FormDefinition, JsonPointer,
     RetrievalUri, SchemaResource,

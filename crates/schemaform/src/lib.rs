@@ -6,8 +6,6 @@
 //! [`SubmissionSnapshot`] values, or [`AdvisorySubmission`] values for hosts
 //! that decide validity themselves. Schema retrieval and submission transport
 //! remain the application's responsibility.
-#![deny(rustdoc::broken_intra_doc_links)]
-#![forbid(unsafe_code)]
 
 #[allow(dead_code)]
 mod engine;
