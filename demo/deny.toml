@@ -1,0 +1,34 @@
+# Demo dependencies only; the library policy lives in ../deny.toml.
+[licenses]
+allow = [
+    "Apache-2.0",
+    "BSD-3-Clause",
+    "CC0-1.0",
+    "CDLA-Permissive-2.0",
+    "ISC",
+    "MIT",
+    "MIT-0",
+    "Unicode-3.0",
+    "Zlib",
+]
+exceptions = [
+    { crate = "av1-grain", allow = ["BSD-2-Clause"] },
+    { crate = "cssparser", allow = ["MPL-2.0"] },
+    { crate = "cssparser-macros", allow = ["MPL-2.0"] },
+    { crate = "dtoa-short", allow = ["MPL-2.0"] },
+    { crate = "libfuzzer-sys", allow = ["NCSA"] },
+    { crate = "option-ext", allow = ["MPL-2.0"] },
+    { crate = "rav1e", allow = ["BSD-2-Clause"] },
+    { crate = "selectors", allow = ["MPL-2.0"] },
+    { crate = "target-lexicon", allow = ["Apache-2.0 WITH LLVM-exception"] },
+    { crate = "v_frame", allow = ["BSD-2-Clause"] },
+]
+
+[bans]
+multiple-versions = "warn"
+wildcards = "warn"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-git = ["https://github.com/DioxusLabs/components"]

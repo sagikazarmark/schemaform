@@ -94,39 +94,28 @@ root, in the `devenv` shell:
 
 ```bash
 just demo build
+just demo e2e-production
+```
+
+For development, target the running Dioxus server instead:
+
+```bash
+devenv up -d demo:serve
 just demo e2e
+devenv down
 ```
 
-Locally, against the served app (`dx serve` from `demo/`, see the demo README):
-
-```bash
-cd e2e
-npm ci --ignore-scripts
-node daisyui.mjs --url http://127.0.0.1:8080
-```
-
-Or run against a built bundle (the directory holding `index.html`), which the
-script serves itself with the deployed worker's single-page fallback:
-
-```bash
-node daisyui.mjs --site ../dist/public
-```
-
-Outside the `devenv` shell, install the browser first with
-`npx playwright install chromium`.
-
-`--out <dir>` (default `./artifacts`, git-ignored) receives the full axe report
-and a full-page screenshot per checkpoint, the browser console and page errors
-per theme, and `report.json`. The `E2E` job uploads that directory as
-the `demo-accessibility` artifact when the check fails; its log also reports a
-violation with its rule, impact, and the selectors of the offending elements,
-which is enough to reproduce it locally with the commands above. The browser is
-Chromium, the reference for axe.
+`e2e-production` serves `demo/dist/public` with Caddy and an SPA fallback.
+Both recipes accept Playwright arguments such as `--grep contract-form`.
+Each scenario gets a fresh page. The full axe results and full-page screenshot
+for every checkpoint are in `demo/build/playwright/test-results`. Each test
+attaches its browser log and `report.json` to the HTML report. On failure,
+CI uploads `demo/build/playwright` as `demo-e2e`.
 
 ## Pins
 
-`package.json` pins `playwright` and `axe-core` exactly. The `devenv` shell
-reads the Playwright version from `package-lock.json` and installs the browsers
+`demo/package.json` pins `@playwright/test` and `axe-core` exactly. The `devenv` shell
+reads the Playwright version from `demo/package-lock.json` and installs the browsers
 of that version (`browsers.playwright` in `demo/_devenv.nix`), so bumping the package
 bumps the browsers with it. The version must be one nixpkgs packages: the shell
 refuses to build otherwise, rather than silently testing another browser build.

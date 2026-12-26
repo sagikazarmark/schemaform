@@ -138,7 +138,7 @@ the gallery and check it in the browser:
 ```bash
 just demo test
 just demo build
-just demo e2e
+just demo e2e-production
 ```
 
 `just demo test` builds the CSS and runs `cargo test --locked`. Example

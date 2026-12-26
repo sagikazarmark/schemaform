@@ -13,20 +13,11 @@
 //   decides — which registry widget a kind renders as and how it behaves when
 //   driven, the empty state, the chrome under right-to-left writing. Moves with
 //   the component.
-//
-//   node daisyui.mjs --site <built demo directory>   # serves the bundle itself
-//   node daisyui.mjs --url http://127.0.0.1:8080     # against a running server
-//
-// Exit code 1 when any checkpoint reports a violation, any behavioural
-// assertion fails, or the page throws. Artifacts (axe reports, screenshots,
-// browser log) are written under --out (default: ./artifacts).
 
 import fs from "node:fs";
-import http from "node:http";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { parseArgs } from "node:util";
-import { chromium } from "playwright";
+import { expect, test } from "@playwright/test";
 
 const require = createRequire(import.meta.url);
 const axePath = require.resolve("axe-core/axe.min.js");
@@ -35,59 +26,6 @@ const THEMES = ["light", "dark"];
 const DEFAULT_TIMEOUT_MS = 15_000;
 // The landmark the example page renders its live form into.
 const AXE_ROOT = '[role="region"][aria-label="Example demo"]';
-
-// --- Static server ----------------------------------------------------------
-
-const CONTENT_TYPES = {
-  ".html": "text/html; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".mjs": "text/javascript; charset=utf-8",
-  ".wasm": "application/wasm",
-  ".css": "text/css; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-  ".map": "application/json; charset=utf-8",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-  ".ico": "image/x-icon",
-  ".woff": "font/woff",
-  ".woff2": "font/woff2",
-  ".txt": "text/plain; charset=utf-8",
-};
-
-// Serves `root` the way the deployed worker does: files by path, and the
-// single-page application's `index.html` for every path that is not a file.
-function serveSite(root) {
-  const site = path.resolve(root);
-  const index = path.join(site, "index.html");
-  if (!fs.existsSync(index)) {
-    throw new Error(`${site} does not contain index.html`);
-  }
-  const server = http.createServer((request, response) => {
-    const pathname = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
-    let file = path.normalize(path.join(site, pathname));
-    if (file !== site && !file.startsWith(site + path.sep)) {
-      response.writeHead(403).end();
-      return;
-    }
-    if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) {
-      file = index;
-    }
-    response.writeHead(200, {
-      "content-type": CONTENT_TYPES[path.extname(file)] ?? "application/octet-stream",
-      "cache-control": "no-store",
-    });
-    fs.createReadStream(file).pipe(response);
-  });
-  return new Promise((resolve) => {
-    server.listen(0, "127.0.0.1", () => {
-      const { port } = server.address();
-      resolve({
-        url: `http://127.0.0.1:${port}`,
-        close: () => new Promise((done) => server.close(done)),
-      });
-    });
-  });
-}
 
 // --- Assertions -------------------------------------------------------------
 
@@ -224,25 +162,22 @@ async function openPage(page, baseUrl, route, theme) {
 // The scenarios in one theme: a fresh browser context, the checkpoints they
 // passed through, and everything the browser said along the way.
 class ThemeRun {
-  constructor({ browser, baseUrl, theme, out }) {
-    this.browser = browser;
+  constructor({ page, baseUrl, theme, out }) {
+    this.page = page;
     this.baseUrl = baseUrl;
     this.theme = theme;
-    this.dir = path.join(out, theme);
+    this.dir = out;
     this.checkpoints = [];
     this.browserLog = [];
     this.pageErrors = [];
-    this.failures = [];
   }
 
   async open() {
     fs.mkdirSync(this.dir, { recursive: true });
-    this.context = await this.browser.newContext({ viewport: { width: 1280, height: 900 } });
-    await this.context.addInitScript({ path: axePath });
-    await this.context.addInitScript((theme) => {
+    await this.page.addInitScript({ path: axePath });
+    await this.page.addInitScript((theme) => {
       window.localStorage.setItem("demo-theme", theme);
     }, this.theme);
-    this.page = await this.context.newPage();
     this.page.on("console", (message) =>
       this.browserLog.push({ type: message.type(), text: message.text() }),
     );
@@ -633,100 +568,36 @@ class ThemeRun {
     assert((await control(page, "/tags/0").count()) === 0, "no tag card should remain");
     await this.checkpoint("arrays-empty");
   }
+}
 
-
-  async run() {
-    process.stdout.write(`${this.theme} theme\n`);
-    await this.open();
-    try {
-      // Each scenario opens its page afresh and runs to completion or failure
-      // on its own, so a failure in one does not hide another's checkpoints.
-      // The two groups are what stays with schemaform (`contract-*`) and what
-      // moves with the component (`presentation-*`).
-      for (const [name, scenario] of [
-        ["contract-form", () => this.contractForm()],
-        ["contract-arrays", () => this.contractArrays()],
-        ["presentation-form", () => this.presentationForm()],
-        ["presentation-arrays", () => this.presentationArrays()],
-      ]) {
+for (const theme of THEMES) {
+  test.describe(theme, () => {
+    for (const [name, scenario] of [
+      ["contract-form", "contractForm"],
+      ["contract-arrays", "contractArrays"],
+      ["presentation-form", "presentationForm"],
+      ["presentation-arrays", "presentationArrays"],
+    ]) {
+      test(name, async ({ page, baseURL }, testInfo) => {
+        const run = new ThemeRun({
+          page, baseUrl: baseURL.replace(/\/$/, ""), theme, out: testInfo.outputDir,
+        });
+        await run.open();
         try {
-          await scenario();
-        } catch (error) {
-          const failure = error instanceof AssertionFailure ? error.message : (error.stack ?? String(error));
-          this.failures.push({ scenario: name, failure });
-          process.stdout.write(`  ${this.theme}/${name}: FAILED: ${failure}\n`);
-          await this.page.screenshot({ path: path.join(this.dir, `${name}-failure.png`), fullPage: true }).catch(() => {});
+          await run[scenario]();
+          expect(run.checkpoints.flatMap(({ violations }) => violations)).toEqual([]);
+          expect(run.pageErrors).toEqual([]);
+        } finally {
+          await testInfo.attach("browser.log", {
+            body: JSON.stringify({ console: run.browserLog, pageErrors: run.pageErrors }, null, 2),
+            contentType: "text/plain",
+          });
+          await testInfo.attach("report.json", {
+            body: JSON.stringify({ theme, name, checkpoints: run.checkpoints }, null, 2),
+            contentType: "application/json",
+          });
         }
-      }
-    } finally {
-      fs.writeFileSync(
-        path.join(this.dir, "browser.log"),
-        `${JSON.stringify({ console: this.browserLog, pageErrors: this.pageErrors }, null, 2)}\n`,
-      );
-      await this.context.close();
+      });
     }
-    return {
-      theme: this.theme,
-      failures: this.failures,
-      pageErrors: this.pageErrors,
-      checkpoints: this.checkpoints,
-    };
-  }
-}
-
-// --- Entry point ------------------------------------------------------------
-
-async function main() {
-  const { values } = parseArgs({
-    options: {
-      site: { type: "string" },
-      url: { type: "string" },
-      out: { type: "string", default: path.join(process.cwd(), "artifacts") },
-    },
   });
-  if (!values.site === !values.url) {
-    throw new Error("pass exactly one of --site <directory> or --url <base url>");
-  }
-  const server = values.site ? await serveSite(values.site) : null;
-  const baseUrl = (server?.url ?? values.url).replace(/\/$/, "");
-  const out = path.resolve(values.out);
-  for (const stale of [...THEMES, "report.json"]) {
-    fs.rmSync(path.join(out, stale), { recursive: true, force: true });
-  }
-  fs.mkdirSync(out, { recursive: true });
-
-  const browser = await chromium.launch({ headless: true });
-  const results = [];
-  try {
-    process.stdout.write(
-      `chromium ${browser.version()}, axe-core ${require("axe-core/package.json").version}, ${baseUrl}, axe root ${AXE_ROOT}\n`,
-    );
-    for (const theme of THEMES) {
-      results.push(await new ThemeRun({ browser, baseUrl, theme, out }).run());
-    }
-  } finally {
-    await browser.close();
-    await server?.close();
-  }
-
-  fs.writeFileSync(path.join(out, "report.json"), `${JSON.stringify(results, null, 2)}\n`);
-
-  const checkpoints = results.flatMap(({ checkpoints }) => checkpoints);
-  const violations = checkpoints.reduce((sum, { violations }) => sum + violations.length, 0);
-  const failures = results.flatMap(({ failures }) => failures);
-  const pageErrors = results.flatMap(({ pageErrors }) => pageErrors);
-  process.stdout.write(
-    `\n${checkpoints.length} checkpoints across ${results.length} themes: ${violations} violation(s), ${failures.length} failed scenario(s), ${pageErrors.length} page error(s)\n`,
-  );
-  for (const error of pageErrors) {
-    process.stdout.write(`page error: ${error}\n`);
-  }
-  if (violations > 0 || failures.length > 0 || pageErrors.length > 0) {
-    process.exitCode = 1;
-  }
 }
-
-main().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-});

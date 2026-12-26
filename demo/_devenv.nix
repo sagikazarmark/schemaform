@@ -5,12 +5,14 @@ let
 in
 {
   env = {
+    PLAYWRIGHT_BASE_URL = "http://127.0.0.1:${toString config.processes."demo:serve".ports.http.value}";
+
     CF_SEND_TELEMETRY = "false";
     WRANGLER_SEND_METRICS = "false";
   };
 
   # WebKitGTK and the headless launch step in testing/desktop-smoke.md.
-  packages = with pkgs; lib.optionals stdenv.hostPlatform.isLinux [
+  packages = with pkgs; [ caddy ] ++ lib.optionals stdenv.hostPlatform.isLinux [
     pkg-config
     gtk3
     webkitgtk_4_1
@@ -22,8 +24,12 @@ in
 
   browsers.playwright = {
     enable = true;
-    packageLock = ./e2e/package-lock.json;
-    browsers = [ "chromium-headless-shell" ];
+    packageLock = ./package-lock.json;
+    browsers = [
+      "chromium"
+      "chromium-headless-shell"
+      "ffmpeg"
+    ];
   };
 
   dioxus = {

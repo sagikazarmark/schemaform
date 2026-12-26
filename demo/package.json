@@ -3,8 +3,10 @@
   "type": "module",
   "private": true,
   "devDependencies": {
+    "@playwright/test": "1.64.1",
     "@tailwindcss/cli": "^4.3",
     "@types/node": "^26.6.12",
+    "axe-core": "4.10.3",
     "cf": "^1.1.0",
     "daisyui": "^5.7.25",
     "tailwindcss": "^4.3",
