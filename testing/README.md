@@ -156,12 +156,13 @@ component's own presentation and should move with it.
 
 ### Continuous integration and release
 
-Run `just ci` in the `devenv` shell for the same checks as
-[CI](../.github/workflows/ci.yaml). See the [workspace recipes](../justfile) and
+In the `devenv` shell, run `just ci-lib` for [CI](../.github/workflows/ci.yaml),
+`just demo ci` for [Demo / CI](../.github/workflows/demo-ci.yaml), or `just ci`
+for both. See the [workspace recipes](../justfile) and
 [demo recipes](../demo/justfile) for individual checks.
 
-On pull requests and pushes to `main`, CI tests the demo natively and runs
-Playwright and axe against its release bundle. [Deploy](../.github/workflows/deploy.yaml)
+On pull requests and pushes to `main`, Demo / CI tests the demo natively and runs
+Playwright and axe against its release bundle. [Demo / Deploy](../.github/workflows/demo-deploy.yaml)
 runs independently of CI and builds its own assets with `just demo bundle`.
 It publishes to production on `main` and creates previews for same-repository
 pull requests opened by people.
@@ -174,7 +175,7 @@ exact version or a patch, minor, or major bump: it bumps the shared workspace
 version with [`cargo-release`](https://github.com/crate-ci/cargo-release),
 dry-runs `cargo publish`, pushes the release commit and `v{version}` tag
 together, publishes both crates to crates.io, and creates the GitHub release.
-After a successful release, the `Update demo lockfile` workflow refreshes
+After a successful release, [Demo / Update](../.github/workflows/demo-update.yaml) refreshes
 `demo/Cargo.lock` in a separate commit.
 
 ### Browser interaction matrix
