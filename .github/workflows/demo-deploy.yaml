@@ -16,6 +16,7 @@ jobs:
   production:
     name: Production
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     if: github.event_name == 'push'
 
     environment:
@@ -49,9 +50,9 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cmd-format: devenv shell -- {0}
 
-      - &bundle
-        name: Bundle demo assets
-        run: just demo bundle
+      - &prepare-cloudflare
+        name: Prepare Cloudflare deployment
+        run: just demo prepare-cloudflare
 
       - &auth-cf
         name: Authenticate to Cloudflare
@@ -71,10 +72,12 @@ jobs:
   preview:
     name: Preview
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     if: >-
       github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.user.type != 'Bot'
+      github.event.pull_request.user.type != 'Bot' &&
+      !endsWith(github.actor, '[bot]')
 
     environment:
       name: demo-preview
@@ -93,7 +96,7 @@ jobs:
       - *checkout
       - *setup-devenv
       - *rust-cache
-      - *bundle
+      - *prepare-cloudflare
       - *auth-cf
 
       - name: Deploy preview
