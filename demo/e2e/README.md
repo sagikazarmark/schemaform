@@ -87,7 +87,7 @@ failed step, or any uncaught page error.
 
 ## Running it
 
-The [CI workflow](../../.github/workflows/ci.yaml) runs the `Demo / E2E` job
+The [Demo / CI workflow](../../.github/workflows/demo-ci.yaml) runs the `E2E` job
 against the release bundle in the repository's `devenv` shell, which
 provides Chromium at the Playwright version pinned here. From the repository
 root, in the `devenv` shell:
@@ -117,7 +117,7 @@ Outside the `devenv` shell, install the browser first with
 
 `--out <dir>` (default `./artifacts`, git-ignored) receives the full axe report
 and a full-page screenshot per checkpoint, the browser console and page errors
-per theme, and `report.json`. The `Demo / E2E` job uploads that directory as
+per theme, and `report.json`. The `E2E` job uploads that directory as
 the `demo-accessibility` artifact when the check fails; its log also reports a
 violation with its rule, impact, and the selectors of the offending elements,
 which is enough to reproduce it locally with the commands above. The browser is

@@ -2,6 +2,9 @@ set lazy
 set default-list
 set ignore-comments
 
+# Run the demo checks.
+ci: test build e2e
+
 # Install the locked build tools and Cloudflare CLI.
 install:
     npm ci --ignore-scripts
