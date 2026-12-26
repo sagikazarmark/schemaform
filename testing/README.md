@@ -172,8 +172,10 @@ the `fuzz/` targets do not run in CI; run them by hand before cutting a release.
 Releases are cut from `main` by dispatching the `Release` workflow, with an
 exact version or a patch, minor, or major bump: it bumps the shared workspace
 version with [`cargo-release`](https://github.com/crate-ci/cargo-release),
-dry-runs `cargo publish`, pushes the release commit, publishes both crates to
-crates.io, and creates the `v{version}` tag with its GitHub release.
+dry-runs `cargo publish`, pushes the release commit and `v{version}` tag
+together, publishes both crates to crates.io, and creates the GitHub release.
+After a successful release, the `Update demo lockfile` workflow refreshes
+`demo/Cargo.lock` in a separate commit.
 
 ### Browser interaction matrix
 
