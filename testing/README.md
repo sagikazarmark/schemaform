@@ -64,7 +64,7 @@ and document error paths first, then check tests and examples before enabling
 
 The browser tracer uses `wasm-bindgen-test-runner` matching the locked
 `wasm-bindgen` version, Firefox, and geckodriver. The `devenv` shell provides
-all three. [`demo/_devenv.nix`](../demo/_devenv.nix) selects `wasm-bindgen-cli`
+all three. [`devenv.nix`](../devenv.nix) selects `wasm-bindgen-cli`
 from the demo lockfile, so keep `wasm-bindgen` in sync across both workspaces:
 
 ```bash
@@ -163,7 +163,7 @@ for both. See the [workspace recipes](../justfile) and
 
 On pull requests and pushes to `main`, Demo / CI tests the demo natively and runs
 Playwright and axe against its release bundle. [Demo / Deploy](../.github/workflows/demo-deploy.yaml)
-runs independently of CI and builds its own assets with `just demo bundle`.
+runs independently of CI and builds its own assets with `just demo build`.
 It publishes to production on `main` and creates previews for same-repository
 pull requests opened by people.
 

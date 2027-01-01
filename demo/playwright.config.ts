@@ -1,5 +1,16 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const browser = process.env.E2E_BROWSER ?? "chromium";
+if (browser !== "chromium" && browser !== "firefox" && browser !== "webkit") {
+  throw new Error(`Unknown E2E_BROWSER: ${browser}`);
+}
+const device = { chromium: "Desktop Chrome", firefox: "Desktop Firefox", webkit: "Desktop Safari" }[browser];
+const egl = process.env.WEBKIT_EGL_VENDOR;
+if (browser === "webkit" && egl) {
+  process.env.__EGL_VENDOR_LIBRARY_FILENAMES = egl;
+  process.env.LIBGL_ALWAYS_SOFTWARE = "1";
+}
+
 const production = process.env.DEMO_PRODUCTION === "1";
 const port = process.env.PLAYWRIGHT_PORT ?? "18190";
 const baseURL = production
@@ -30,10 +41,11 @@ export default defineConfig({
     ["html", { open: "never", outputFolder: "./build/playwright/report" }],
   ],
   use: {
-    ...devices["Desktop Chrome"],
+    ...devices[device],
+    browserName: browser,
     baseURL,
     viewport: { width: 1280, height: 900 },
-    channel: "chromium",
+    channel: browser === "chromium" ? "chromium" : undefined,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     video: "retain-on-failure",

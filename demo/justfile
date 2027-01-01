@@ -38,17 +38,15 @@ watch-assets:
 serve *args:
     dx serve --interactive false --open false "$@"
 
-# Build the static web app for both production and preview deployments.
-bundle: build-assets
-    rm -rf dist
-    dx bundle --release --platform web --debug-symbols false --out-dir dist
-
-# Package the static web app for Cloudflare.
-build: prepare-cloudflare
-    npm exec -- cf build
-
-# Assets-only Workers need the bundle before deployment.
-prepare-cloudflare: bundle
+# Stage the Nix-built site and any Worker modules for tests and deployment.
+[working-directory("..")]
+build:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    out=$(devenv build --no-tui outputs.demo | jq -er '."outputs.demo"')
+    rm -rf demo/dist
+    cp -R "$out" demo/dist
+    chmod -R u+w demo/dist
 
 # Run the gallery and schemaform_daisyui native tests.
 test: build-assets

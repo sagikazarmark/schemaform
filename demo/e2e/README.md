@@ -116,7 +116,7 @@ CI uploads `demo/build/playwright` as `demo-e2e`.
 
 `demo/package.json` pins `@playwright/test` and `axe-core` exactly. The `devenv` shell
 reads the Playwright version from `demo/package-lock.json` and installs the browsers
-of that version (`browsers.playwright` in `demo/_devenv.nix`), so bumping the package
+of that version (`browsers.playwright` in the root [`devenv.nix`](../../devenv.nix)), so bumping the package
 bumps the browsers with it. The version must be one nixpkgs packages: the shell
 refuses to build otherwise, rather than silently testing another browser build.
 
