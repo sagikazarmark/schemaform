@@ -264,7 +264,9 @@ class ThemeRun {
     // resynchronised: the widget carrying the element id returns to the last
     // accepted value and the failure reaches the host's `on_error`, which the
     // demo logs to the console.
-    await age.fill("9".repeat(512 * 1024 + 1));
+    // WebKit caps text input at 524,288 characters. Each é uses two UTF-8
+    // bytes, so this exceeds the 512 KiB edit buffer by exactly one byte.
+    await age.fill("é".repeat(256 * 1024) + "9");
     await eventually("the rejected write to be resynchronised", async () => (await age.inputValue()) === "40");
     await eventually(
       "the rejected write to be reported to the host",
