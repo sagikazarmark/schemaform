@@ -42,7 +42,7 @@ dioxus-code-editor = { version = "0.1.2", default-features = false }
 # The `dioxus-field` convention the daisyUI registry components speak. Pinned to
 # the version the registry's manifests declare so that the copied components and
 # the `schemaform_daisyui` mapping compile against one `Binding`/`FieldMetaValues`.
-dioxus-field = "0.9.0"
+dioxus-field = "0.10.0"
 # Match the registry's pin on the v0.7 branch; upstream main targets Dioxus 0.8.
 # Only this demo workspace depends on the Git-only behaviour crate.
 dioxus-primitives = { version = "0.0.1", git = "https://github.com/DioxusLabs/components", rev = "8db95e8d6e024f3181547100ba74724db0793780", default-features = false, features = ["router"] }
