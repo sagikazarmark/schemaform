@@ -77,7 +77,7 @@ jobs:
         run: just test
 
   browser-csr:
-    name: Firefox CSR tests
+    name: Tests (Firefox CSR)
     runs-on: ubuntu-latest
     env:
       CARGO_PROFILE_TEST_DEBUG: "0"
@@ -91,7 +91,7 @@ jobs:
         run: just test-browser
 
   doc:
-    name: Doc
+    name: Docs
     runs-on: ubuntu-latest
 
     steps:
@@ -99,7 +99,7 @@ jobs:
       - *setup-devenv
       - *rust-cache
 
-      - name: Doc
+      - name: Build documentation
         run: just doc
 
   audit:
