@@ -48,6 +48,7 @@ mod route {
 #[component]
 pub fn App() -> Element {
     rsx! {
+        document::Title { "Schemaform demo" }
         document::Stylesheet { href: STYLE }
         Router::<Route> {}
     }

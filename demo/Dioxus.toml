@@ -1,8 +1,0 @@
-[application]
-default_platform = "web"
-
-[web.app]
-title = "Schemaform demo"
-
-[web.watcher]
-watch_path = ["src"]
