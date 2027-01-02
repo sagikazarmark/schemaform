@@ -5,6 +5,7 @@
 @import "./src/forms.css";
 
 @source "./**/*.rs";
+@source "./index.html";
 
 @plugin "daisyui" {
   themes: light --default, dark --prefersdark;
@@ -75,3 +76,5 @@
     min-height: 28rem;
   }
 }
+
+#main:not(:empty) + #splash { display: none; }
