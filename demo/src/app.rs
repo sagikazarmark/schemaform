@@ -7,7 +7,11 @@ use crate::pages::*;
 
 /// The site stylesheet: Tailwind, daisyUI, and the daisyUI theme for the built-in renderer's
 /// class hooks (`src/forms.css`), compiled together by `just build-assets`.
-const STYLE: Asset = asset!("assets/style.css");
+#[used]
+static STYLE: Asset = asset!(
+    "/assets/style.css",
+    AssetOptions::css().with_static_head(true)
+);
 
 pub use route::Route;
 
@@ -48,7 +52,9 @@ mod route {
 #[component]
 pub fn App() -> Element {
     rsx! {
-        document::Stylesheet { href: STYLE }
+        if cfg!(feature = "desktop") {
+            document::Stylesheet { href: STYLE }
+        }
         Router::<Route> {}
     }
 }
